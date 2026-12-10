@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Stylised pawn, kept inside the 66dp adaptive-icon safe zone. -->
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M54,30 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M47,42 H61 L59,50 C63,56 64,62 65,68 H43 C44,62 45,56 49,50 Z" />
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M40,68 H68 V74 H40 Z" />
+    <path
+        android:fillColor="#D4AF37"
+        android:pathData="M37,74 H71 V80 H37 Z" />
+</vector>

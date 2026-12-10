@@ -1,0 +1,184 @@
+package com.chessmaster.ui.game
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color as UiColor
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.geometry.Offset
+import com.chessmaster.core.Color
+import com.chessmaster.core.Piece
+import com.chessmaster.core.Position
+import com.chessmaster.core.Square
+import com.chessmaster.ui.theme.BoardPalette
+
+private val LastMoveTint = UiColor(0xFFF6E04A).copy(alpha = 0.50f)
+private val SelectedTint = UiColor(0xFF4FC3F7).copy(alpha = 0.55f)
+private val CheckTint = UiColor(0xFFE53935).copy(alpha = 0.70f)
+private val MarkerColor = UiColor.Black.copy(alpha = 0.28f)
+
+/**
+ * Renders the 8x8 board. Rank/file orientation follows [flipped]; all interaction is reported
+ * as a tapped square index through [onSquareClick].
+ */
+@Composable
+fun ChessBoard(
+    position: Position,
+    flipped: Boolean,
+    selected: Int?,
+    targets: Set<Int>,
+    lastMoveSquares: Set<Int>,
+    checkSquare: Int?,
+    palette: BoardPalette,
+    enabled: Boolean,
+    onSquareClick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(
+        modifier = modifier
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(6.dp)),
+    ) {
+        val cell: Dp = maxWidth / 8
+        val density = LocalDensity.current
+        val glyphSize: TextUnit = with(density) { (cell * 0.82f).toSp() }
+        val labelSize: TextUnit = with(density) { (cell * 0.2f).toSp() }
+
+        Column {
+            for (row in 0..7) {
+                Row {
+                    for (col in 0..7) {
+                        val file = if (flipped) 7 - col else col
+                        val rank = if (flipped) row else 7 - row
+                        val sq = Square.of(file, rank)
+                        val piece = position.board[sq]
+                        val light = Square.isLight(sq)
+                        BoardSquare(
+                            size = cell,
+                            glyphSize = glyphSize,
+                            labelSize = labelSize,
+                            squareColor = if (light) palette.light else palette.dark,
+                            labelColor = if (light) palette.dark else palette.light,
+                            piece = piece,
+                            isSelected = sq == selected,
+                            isLastMove = sq in lastMoveSquares,
+                            isCheck = sq == checkSquare,
+                            isTarget = sq in targets,
+                            fileLabel = if (row == 7) ('a' + file).toString() else null,
+                            rankLabel = if (col == 0) (rank + 1).toString() else null,
+                            description = describe(sq, piece),
+                            enabled = enabled,
+                            onClick = { onSquareClick(sq) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun describe(sq: Int, piece: Piece?): String =
+    if (piece == null) {
+        Square.name(sq)
+    } else {
+        "${Square.name(sq)}, ${piece.color.name.lowercase()} ${pieceName(piece.type)}"
+    }
+
+@Composable
+private fun BoardSquare(
+    size: Dp,
+    glyphSize: TextUnit,
+    labelSize: TextUnit,
+    squareColor: UiColor,
+    labelColor: UiColor,
+    piece: Piece?,
+    isSelected: Boolean,
+    isLastMove: Boolean,
+    isCheck: Boolean,
+    isTarget: Boolean,
+    fileLabel: String?,
+    rankLabel: String?,
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .background(squareColor)
+            .semantics { contentDescription = description }
+            .clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isLastMove) Box(Modifier.fillMaxSize().background(LastMoveTint))
+        if (isSelected) Box(Modifier.fillMaxSize().background(SelectedTint))
+        if (isCheck) Box(Modifier.fillMaxSize().background(CheckTint))
+
+        if (rankLabel != null) {
+            Text(
+                text = rankLabel,
+                color = labelColor,
+                fontSize = labelSize,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopStart).padding(start = 2.dp, top = 1.dp),
+            )
+        }
+        if (fileLabel != null) {
+            Text(
+                text = fileLabel,
+                color = labelColor,
+                fontSize = labelSize,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 3.dp, bottom = 1.dp),
+            )
+        }
+
+        if (piece != null) {
+            val white = piece.color == Color.WHITE
+            Text(
+                text = filledGlyph(piece.type),
+                style = TextStyle(
+                    color = if (white) UiColor(0xFFFFFDF5) else UiColor(0xFF161616),
+                    fontSize = glyphSize,
+                    shadow = Shadow(
+                        color = if (white) UiColor(0xCC000000) else UiColor(0x88FFFFFF),
+                        offset = Offset(0f, 2f),
+                        blurRadius = 4f,
+                    ),
+                ),
+            )
+        }
+
+        if (isTarget) {
+            if (piece == null) {
+                Box(Modifier.size(size * 0.3f).clip(CircleShape).background(MarkerColor))
+            } else {
+                Box(Modifier.size(size * 0.92f).border(size * 0.08f, MarkerColor, CircleShape))
+            }
+        }
+    }
+}

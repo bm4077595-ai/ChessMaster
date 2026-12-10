@@ -1,0 +1,46 @@
+#!/bin/sh
+# ChessMaster Gradle launcher.
+#
+# If gradle/wrapper/gradle-wrapper.jar exists this behaves like the standard Gradle Wrapper.
+# Otherwise it downloads the Gradle version named in gradle/wrapper/gradle-wrapper.properties
+# (needs curl or wget, and unzip) and runs that. After the first successful build you can run
+# `gradle wrapper` (or `./gradlew wrapper`) to generate the official gradle-wrapper.jar.
+set -e
+
+APP_HOME=$(cd "$(dirname "$0")" && pwd -P)
+PROPS="$APP_HOME/gradle/wrapper/gradle-wrapper.properties"
+WRAPPER_JAR="$APP_HOME/gradle/wrapper/gradle-wrapper.jar"
+
+if [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/java" ]; then
+    JAVACMD="$JAVA_HOME/bin/java"
+else
+    JAVACMD=java
+fi
+
+if [ -f "$WRAPPER_JAR" ]; then
+    exec "$JAVACMD" -Dorg.gradle.appname=gradlew -classpath "$WRAPPER_JAR" \
+        org.gradle.wrapper.GradleWrapperMain "$@"
+fi
+
+URL=$(sed -n 's/^distributionUrl=//p' "$PROPS" | sed 's/\\//g')
+[ -n "$URL" ] || { echo "distributionUrl missing in $PROPS" >&2; exit 1; }
+ZIP_NAME=$(basename "$URL")
+DIST_NAME=${ZIP_NAME%-bin.zip}
+BASE="${GRADLE_USER_HOME:-$HOME/.gradle}/wrapper/bootstrap"
+GRADLE_BIN="$BASE/$DIST_NAME/bin/gradle"
+
+if [ ! -x "$GRADLE_BIN" ]; then
+    echo "Downloading $URL ..." >&2
+    mkdir -p "$BASE"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL "$URL" -o "$BASE/$ZIP_NAME"
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q "$URL" -O "$BASE/$ZIP_NAME"
+    else
+        echo "Need curl or wget to download Gradle." >&2; exit 1
+    fi
+    unzip -q -o "$BASE/$ZIP_NAME" -d "$BASE"
+    rm -f "$BASE/$ZIP_NAME"
+fi
+
+exec "$GRADLE_BIN" "$@"
