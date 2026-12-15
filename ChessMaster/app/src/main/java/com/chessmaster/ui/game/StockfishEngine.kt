@@ -55,7 +55,20 @@ internal class StockfishEngine(private val application: Application) : ChessEngi
         readUntil("readyok")
     } }
 
-    override suspend fun search(fen: String, limits: SearchLimits): EngineResult = engineMutex.withLock { withContext(Dispatchers.IO) {
+    override suspend fun search(fen: String, limits: SearchLimits): EngineResult =
+        engineMutex.withLock { withContext(Dispatchers.IO) { searchLocked(fen, limits) } }
+
+    suspend fun searchAtStrength(fen: String, limits: SearchLimits, elo: Int): EngineResult =
+        engineMutex.withLock { withContext(Dispatchers.IO) {
+            check(process?.isAlive == true) { "Stockfish has not started." }
+            send("setoption name UCI_LimitStrength value true")
+            send("setoption name UCI_Elo value ${elo.coerceIn(132, 2500)}")
+            send("isready")
+            readUntil("readyok")
+            searchLocked(fen, limits)
+        } }
+
+    private fun searchLocked(fen: String, limits: SearchLimits): EngineResult {
         check(process?.isAlive == true) { "Stockfish has not started." }
         send("position fen $fen")
         val depth = limits.depth
@@ -71,16 +84,14 @@ internal class StockfishEngine(private val application: Application) : ChessEngi
         var bestMove = ""
         while (true) {
             val line = reader?.readLine() ?: throw IllegalStateException("Stockfish stopped unexpectedly.")
-            if (line.startsWith("info ")) {
-                evaluation = parseEvaluation(line) ?: evaluation
-            }
+            if (line.startsWith("info ")) evaluation = parseEvaluation(line) ?: evaluation
             if (line.startsWith("bestmove ")) {
                 bestMove = line.split(Regex("\\s+")).getOrNull(1).orEmpty()
                 break
             }
         }
-        EngineResult(bestMove, evaluation)
-    } }
+        return EngineResult(bestMove, evaluation)
+    }
 
     override suspend fun stop() = engineMutex.withLock { withContext(Dispatchers.IO) {
         if (process?.isAlive == true) send("stop")
