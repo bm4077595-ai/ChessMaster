@@ -78,7 +78,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 pendingPromotion = emptyList(),
                 dialog = null,
                 moveQualities = emptyMap(),
-                moveQualitiesByPly = emptyList(),
+                moveQualitiesByPly = s.moveQualitiesByPly.take(s.game.moves.size) + listOf(null),
                 isAnalyzing = false,
                 analysisProgress = 0,
                 analysisError = null,
