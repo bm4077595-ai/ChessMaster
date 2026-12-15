@@ -55,6 +55,7 @@ fun ChessMasterApp(viewModel: GameViewModel) {
             "daily" -> PuzzlePage(viewModel, training = false) { page = "home" }
             "training" -> PuzzlePage(viewModel, training = true) { page = "home" }
             "stats" -> FeaturePage(page, viewModel) { page = "home" }
+            "academy" -> AcademyPage { page = "home" }
             else -> HomePage(
                 viewModel = viewModel,
                 onPlay = { page = "mode" },
@@ -62,6 +63,7 @@ fun ChessMasterApp(viewModel: GameViewModel) {
                 onDaily = { page = "daily" },
                 onTraining = { page = "training" },
                 onStats = { page = "stats" },
+                onAcademy = { page = "academy" },
             )
         }
         }
@@ -210,6 +212,10 @@ private fun HomePage(
             Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
                 HomeTile("▥", "Statistics", "Review your progress", Cyan, Modifier.weight(1f), onStats)
                 HomeTile("⚙", "Settings", "Customize your board", Sun, Modifier.weight(1f), onSettings)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                HomeTile("♜", "Academy", "Learn chess step by step", Sun, Modifier.weight(1f), onAcademy)
+                HomeTile("✦", "Move review", "Study your game archive", Coral, Modifier.weight(1f), onStats)
             }
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF15281D)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -495,6 +501,92 @@ private fun FeaturePage(page: String, viewModel: GameViewModel, onBack: () -> Un
                                 onClick = { clipboard.setText(AnnotatedString(item.pgn)) },
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text("COPY PGN") }
+                        }
+                    }
+                }
+            }
+            OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back to home") }
+        }
+    }
+}
+
+private data class AcademyLesson(val title: String, val level: String, val summary: String, val steps: List<String>)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AcademyPage(onBack: () -> Unit) {
+    val lessons = listOf(
+        AcademyLesson("How every piece moves", "BEGINNER", "Learn the movement rules before playing.", listOf(
+            "The pawn moves forward one square, or two from its starting square. It captures diagonally.",
+            "The rook moves any number of empty squares horizontally or vertically.",
+            "The bishop moves diagonally. The queen combines rook and bishop movement.",
+            "The knight moves in an L shape and can jump over pieces. The king moves one square in any direction."
+        )),
+        AcademyLesson("Check, checkmate and stalemate", "BEGINNER", "Understand the goal and the difference between a win and a draw.", listOf(
+            "Check means your king is under attack. You must answer the check immediately.",
+            "Checkmate means the king is checked and has no legal escape. The game ends.",
+            "Stalemate means the player to move has no legal move but is not in check. It is a draw.",
+            "Never leave your own king in check; such a move is illegal."
+        )),
+        AcademyLesson("Castling and promotion", "BEGINNER", "Use special moves correctly.", listOf(
+            "Castling moves the king two squares toward a rook and moves that rook beside the king.",
+            "You cannot castle while in check, through an attacked square, or after the king or relevant rook has moved.",
+            "When a pawn reaches the last rank it must promote, usually to a queen, but a rook, bishop or knight is also allowed."
+        )),
+        AcademyLesson("Develop with purpose", "INTERMEDIATE", "Build a useful opening instead of moving the same piece repeatedly.", listOf(
+            "Fight for the centre with pawns and pieces.",
+            "Develop knights and bishops toward active squares.",
+            "Castle early when it is safe and connect your rooks.",
+            "Avoid early queen adventures and unnecessary pawn moves."
+        )),
+        AcademyLesson("Forks, pins and skewers", "INTERMEDIATE", "Find tactics that win material.", listOf(
+            "A fork attacks two or more targets at once. Knights are especially good at forking.",
+            "A pin attacks a piece that cannot move without exposing a more valuable piece behind it.",
+            "A skewer attacks a valuable piece first; when it moves, a piece behind it can be captured.",
+            "Before every move, look for checks, captures and threats for both sides."
+        )),
+        AcademyLesson("Calculate before you capture", "ADVANCED", "Stop hanging pieces and calculate forcing replies.", listOf(
+            "List the opponent's checks, captures and direct threats after your candidate move.",
+            "Calculate forcing moves first: checks, captures and threats.",
+            "Do not count a piece as won until you have checked whether it is defended or tactically protected.",
+            "Compare the final positions, not just the first capture."
+        ))
+    )
+    Scaffold(containerColor = Night, topBar = {
+        TopAppBar(
+            title = { Text("Crownfall Academy", color = Color.White, fontWeight = FontWeight.Bold) },
+            navigationIcon = { TextButton(onClick = onBack) { Text("‹ Back", color = Cyan) } }
+        )
+    }) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text("LEARN. PRACTICE. IMPROVE.", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text("A practical chess course", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Six lessons from the rules to tactical calculation. The teaching is original and is not affiliated with any named chess creator.", color = Soft, fontSize = 12.sp)
+            lessons.forEachIndexed { index, lesson ->
+                var expanded by rememberSaveable(index) { mutableStateOf(false) }
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = Panel),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }
+                ) {
+                    Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("${index + 1}", color = Night, fontWeight = FontWeight.Black, modifier = Modifier.clip(CircleShape).background(Cyan).padding(horizontal = 10.dp, vertical = 5.dp))
+                            Column(Modifier.weight(1f).padding(start = 10.dp)) {
+                                Text(lesson.title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Text(lesson.level, color = Sun, fontWeight = FontWeight.Bold, fontSize = 9.sp)
+                            }
+                            Text(if (expanded) "−" else "+", color = Cyan, fontSize = 22.sp)
+                        }
+                        Text(lesson.summary, color = Soft, fontSize = 11.sp)
+                        if (expanded) lesson.steps.forEachIndexed { step, text ->
+                            Row(verticalAlignment = Alignment.Top) {
+                                Text("${step + 1}.", color = Cyan, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(text, color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp))
+                            }
                         }
                     }
                 }
