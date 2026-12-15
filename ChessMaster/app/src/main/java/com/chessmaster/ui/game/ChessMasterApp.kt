@@ -353,7 +353,7 @@ private fun mirrorPuzzleRanks(puzzle: CrownPuzzle): CrownPuzzle {
     )
 }
 
-private val allCrownPuzzles = crownPuzzles + crownPuzzles.map(::mirrorPuzzleRanks)
+private val allCrownPuzzles = (crownPuzzles + crownPuzzles.map(::mirrorPuzzleRanks)).distinctBy { it.fen }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
