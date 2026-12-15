@@ -74,7 +74,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     )
     val state: StateFlow<GameUiState> = _state.asStateFlow()
 
-    init {\n        ambientMusic.setEnabled(_state.value.settings.backgroundMusicEnabled)\n        maybePlayAi()\n    }
+    init {
+        ambientMusic.setEnabled(_state.value.settings.backgroundMusicEnabled)
+        maybePlayAi()
+    }
 
     fun startNewGame(againstAi: Boolean, difficulty: Int = 900) {
         _state.update {
@@ -473,7 +476,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun updateSettings(transform: (Settings) -> Settings) {
         _state.update { s ->
             val updated = transform(s.settings)
-            settingsStore.save(updated)\n            ambientMusic.setEnabled(updated.backgroundMusicEnabled)
+            settingsStore.save(updated)
+            ambientMusic.setEnabled(updated.backgroundMusicEnabled)
             val flipped = if (updated.autoFlip && !s.settings.autoFlip) {
                 s.game.position.turn == Color.BLACK
             } else s.flipped
@@ -483,7 +487,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         workScope.cancel()
-        moveTone.release()\n        ambientMusic.release()
+        moveTone.release()
+        ambientMusic.release()
         stockfish.close()
         super.onCleared()
     }
