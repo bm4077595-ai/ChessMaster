@@ -47,6 +47,14 @@ internal class StockfishEngine(private val application: Application) : ChessEngi
         readUntil("readyok")
     } }
 
+    suspend fun setStrength(elo: Int) = engineMutex.withLock { withContext(Dispatchers.IO) {
+        check(process?.isAlive == true) { "Stockfish has not started." }
+        send("setoption name UCI_LimitStrength value true")
+        send("setoption name UCI_Elo value ${elo.coerceIn(132, 2500)}")
+        send("isready")
+        readUntil("readyok")
+    } }
+
     override suspend fun search(fen: String, limits: SearchLimits): EngineResult = engineMutex.withLock { withContext(Dispatchers.IO) {
         check(process?.isAlive == true) { "Stockfish has not started." }
         send("position fen $fen")
