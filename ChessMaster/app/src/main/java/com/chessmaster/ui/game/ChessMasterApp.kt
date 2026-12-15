@@ -123,6 +123,7 @@ private fun HomePage(
     onDaily: () -> Unit,
     onTraining: () -> Unit,
     onStats: () -> Unit,
+    onAcademy: () -> Unit,
 ) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
