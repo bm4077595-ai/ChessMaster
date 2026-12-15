@@ -171,9 +171,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             delay(220)
             val move = try {
                 stockfish.start()
-                stockfish.setStrength(snapshot.aiDifficulty)
                 val thinkTime = (350L + snapshot.aiDifficulty * 0.55f).toLong().coerceIn(350L, 1800L)
-                val result = stockfish.search(expectedFen, SearchLimits(moveTimeMillis = thinkTime))
+                val result = stockfish.searchAtStrength(expectedFen, SearchLimits(moveTimeMillis = thinkTime), snapshot.aiDifficulty)
                 snapshot.game.legalMoves().firstOrNull { it.uci == result.bestMoveUci }
                     ?: withContext(Dispatchers.Default) { LocalChessAi.chooseMove(snapshot.game, snapshot.aiDifficulty) }
             } catch (_: Throwable) {
@@ -203,9 +202,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         workScope.launch {
             try {
                 stockfish.start()
-                stockfish.setStrength(2500)
-                val best = stockfish.search(beforeFen, SearchLimits(depth = 9))
-                val after = stockfish.search(afterFen, SearchLimits(depth = 9))
+                val best = stockfish.searchAtStrength(beforeFen, SearchLimits(depth = 9), 2500)
+                val after = stockfish.searchAtStrength(afterFen, SearchLimits(depth = 9), 2500)
                 val bestScore = scoreToCentipawns(best.evaluation)
                 val playedScore = -scoreToCentipawns(after.evaluation)
                 val loss = (bestScore - playedScore).coerceAtLeast(0)
@@ -385,8 +383,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 for (index in game.moves.indices) {
                     val beforeFen = Fen.toFen(game.positions[index])
                     val afterFen = Fen.toFen(game.positions[index + 1])
-                    val best = stockfish.search(beforeFen, SearchLimits(depth = 10))
-                    val after = stockfish.search(afterFen, SearchLimits(depth = 10))
+                    val best = stockfish.searchAtStrength(beforeFen, SearchLimits(depth = 10), 2500)
+                    val after = stockfish.searchAtStrength(afterFen, SearchLimits(depth = 10), 2500)
                     val bestScore = scoreToCentipawns(best.evaluation)
                     val playedScore = -scoreToCentipawns(after.evaluation)
                     val loss = (bestScore - playedScore).coerceAtLeast(0)
