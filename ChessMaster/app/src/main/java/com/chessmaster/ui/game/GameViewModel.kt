@@ -94,7 +94,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun onSquareTapped(square: Int) {
         val s = _state.value
         val game = s.game
-        if (game.isOver || s.isAiThinking || s.pendingPromotion.isNotEmpty()) return
+        if (game.isOver || s.isAiThinking || s.isAnalyzing || s.pendingPromotion.isNotEmpty()) return
         if (s.playAgainstAi && game.position.turn == Color.BLACK) return
 
         val chosen = s.selectedMoves.filter { it.to == square }
@@ -184,7 +184,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onUndo() {
         _state.update { s ->
-            if (!s.game.canUndo) return@update s
+            if (!s.game.canUndo || s.isAnalyzing) return@update s
             var previous = s.game.undo()
             if (s.playAgainstAi && previous.position.turn == Color.BLACK &&
                 previous.moves.isNotEmpty()
