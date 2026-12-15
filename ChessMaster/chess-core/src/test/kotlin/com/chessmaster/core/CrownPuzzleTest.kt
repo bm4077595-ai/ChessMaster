@@ -24,6 +24,8 @@ class CrownPuzzleTest {
         val puzzles = listOf(
             "n6k/8/8/8/8/8/8/R6K w - - 0 1" to "a1a8",
             "q6k/8/8/8/8/8/8/R6K w - - 0 1" to "a1a8",
+            "k6n/8/8/8/8/8/8/K6R w - - 0 1" to "h1h8",
+            "k6q/8/8/8/8/8/8/K6R w - - 0 1" to "h1h8",
         )
         for ((fen, solution) in puzzles) {
             val game = ChessGame.fromFen(fen)
