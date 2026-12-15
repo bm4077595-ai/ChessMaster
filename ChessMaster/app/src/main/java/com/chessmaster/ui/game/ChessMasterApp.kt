@@ -1,5 +1,6 @@
 package com.chessmaster.ui.game
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -44,7 +45,8 @@ fun ChessMasterApp(viewModel: GameViewModel) {
     if (intro) {
         CrownfallIntro()
     } else {
-        when (page) {
+        Crossfade(targetState = page, label = "crownfall-page-transition") { currentPage ->
+        when (currentPage) {
             "game" -> GameScreen(viewModel = viewModel, onBack = { page = "home" })
             "settings" -> SettingsPage(viewModel) { page = "home" }
             "mode" -> GameModePage(onBack = { page = "home" }) { againstAi, difficulty -> viewModel.startNewGame(againstAi, difficulty); page = "game" }
@@ -59,6 +61,7 @@ fun ChessMasterApp(viewModel: GameViewModel) {
                 onTraining = { page = "training" },
                 onStats = { page = "stats" },
             )
+        }
         }
     }
 }
@@ -76,12 +79,15 @@ private fun CrownfallIntro() {
     )
     val crownY = remember { Animatable((-125).dp.value) }
     val crownRotation = remember { Animatable(-24f) }
+    val titleRookY = remember { Animatable((-70).dp.value) }
     LaunchedEffect(Unit) {
         delay(120)
         landed = true
         delay(460)
         crownY.animateTo(104f, spring(dampingRatio = 0.42f, stiffness = 150f))
         crownRotation.animateTo(18f, spring(dampingRatio = 0.45f))
+        delay(180)
+        titleRookY.animateTo(0f, spring(dampingRatio = 0.48f, stiffness = 180f))
         delay(1500)
     }
     Box(
@@ -98,7 +104,7 @@ private fun CrownfallIntro() {
                 Text("♜", modifier = Modifier.offset(x = 92.dp, y = 22.dp), color = Sun, fontSize = 30.sp)
             }
             Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) { Text("CROWNFA", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp); Text("♜♜", color = Color(0xFF39D98A), fontSize = 29.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
+            Row(verticalAlignment = Alignment.CenterVertically) { Text("CROWNFA", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp); Text("♜♜", modifier = Modifier.offset(y = titleRookY.value.dp), color = Color(0xFF39D98A), fontSize = 29.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
             Text("THINK BEYOND THE BOARD", color = Color(0xFFA8B9AD), fontSize = 10.sp, letterSpacing = 3.sp)
         }
         Text("♟   ♞   ♝   ♜", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 38.dp), color = Color(0xFF39D98A).copy(alpha = 0.55f), fontSize = 24.sp, letterSpacing = 8.sp)
