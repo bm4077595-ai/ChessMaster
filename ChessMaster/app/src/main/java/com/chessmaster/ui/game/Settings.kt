@@ -6,7 +6,7 @@ import com.chessmaster.ui.theme.ThemeMode
 
 data class Settings(
     val themeMode: ThemeMode = ThemeMode.DARK,
-    val palette: BoardPalette = BoardPalette.WALNUT,
+    val palette: BoardPalette = BoardPalette.EMERALD,
     val autoFlip: Boolean = false,
     val soundEnabled: Boolean = true,
 )
@@ -19,7 +19,7 @@ class SettingsStore(context: Context) {
         themeMode = runCatching { ThemeMode.valueOf(prefs.getString(KEY_THEME, "") ?: "") }
             .getOrDefault(ThemeMode.DARK),
         palette = runCatching { BoardPalette.valueOf(prefs.getString(KEY_PALETTE, "") ?: "") }
-            .getOrDefault(BoardPalette.WALNUT),
+            .getOrDefault(BoardPalette.EMERALD),
         autoFlip = prefs.getBoolean(KEY_AUTO_FLIP, false),
         soundEnabled = prefs.getBoolean(KEY_SOUND, true),
     )
