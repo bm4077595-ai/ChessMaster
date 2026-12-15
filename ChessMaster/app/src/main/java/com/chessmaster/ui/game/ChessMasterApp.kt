@@ -144,8 +144,10 @@ private fun HomePage(
                     Text("♛", color = Night, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(Modifier.padding(start = 12.dp)) {
-                    Text("CROWN", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                    Text("FALL", color = Cyan, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("CROWN", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                        Text("FALL", color = Cyan, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    }
                     Text("Your chess journey", color = Soft, fontSize = 11.sp)
                 }
                 Spacer(Modifier.weight(1f))
