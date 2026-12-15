@@ -15,14 +15,25 @@ data class Settings(
 class SettingsStore(context: Context) {
     private val prefs = context.getSharedPreferences("chessmaster_settings", Context.MODE_PRIVATE)
 
-    fun load(): Settings = Settings(
-        themeMode = runCatching { ThemeMode.valueOf(prefs.getString(KEY_THEME, "") ?: "") }
-            .getOrDefault(ThemeMode.DARK),
-        palette = runCatching { BoardPalette.valueOf(prefs.getString(KEY_PALETTE, "") ?: "") }
-            .getOrDefault(BoardPalette.EMERALD),
-        autoFlip = prefs.getBoolean(KEY_AUTO_FLIP, false),
-        soundEnabled = prefs.getBoolean(KEY_SOUND, true),
-    )
+    fun load(): Settings {
+        val theme = runCatching { ThemeMode.valueOf(prefs.getString(KEY_THEME, "") ?: "") }
+            .getOrDefault(ThemeMode.DARK)
+        val savedPalette = runCatching { BoardPalette.valueOf(prefs.getString(KEY_PALETTE, "") ?: "") }
+            .getOrDefault(BoardPalette.EMERALD)
+        val palette = if (!prefs.getBoolean(KEY_EMERALD_MIGRATED, false)) {
+            prefs.edit()
+                .putString(KEY_PALETTE, BoardPalette.EMERALD.name)
+                .putBoolean(KEY_EMERALD_MIGRATED, true)
+                .apply()
+            BoardPalette.EMERALD
+        } else savedPalette
+        return Settings(
+            themeMode = theme,
+            palette = palette,
+            autoFlip = prefs.getBoolean(KEY_AUTO_FLIP, false),
+            soundEnabled = prefs.getBoolean(KEY_SOUND, true),
+        )
+    }
 
     fun save(settings: Settings) {
         prefs.edit()
@@ -38,5 +49,6 @@ class SettingsStore(context: Context) {
         const val KEY_PALETTE = "board_palette"
         const val KEY_AUTO_FLIP = "auto_flip"
         const val KEY_SOUND = "sound_enabled"
+        const val KEY_EMERALD_MIGRATED = "emerald_palette_migrated"
     }
 }
