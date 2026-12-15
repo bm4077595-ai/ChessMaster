@@ -124,7 +124,7 @@ private fun HomePage(
     Scaffold(
         containerColor = Night,
         bottomBar = {
-            Surface(color = Color(0xFF18243B), shadowElevation = 10.dp) {
+            Surface(color = Color(0xFF0C1510), shadowElevation = 10.dp) {
                 Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 22.dp, vertical = 11.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     NavItem("⌂", "Home", true) {}
                     NavItem("♟", "Play", false, onPlay)
@@ -207,12 +207,12 @@ private fun HomePage(
                 HomeTile("▥", "Statistics", "Review your progress", Cyan, Modifier.weight(1f), onStats)
                 HomeTile("⚙", "Settings", "Customize your board", Sun, Modifier.weight(1f), onSettings)
             }
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF173C48)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF15281D)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("✦", color = Sun, fontSize = 25.sp)
                     Column(Modifier.padding(start = 12.dp)) {
                         Text("YOUR GAMES STAY YOURS", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        Text("No account. No ads. No internet needed to play locally.", color = Color(0xFFB8D8D8), fontSize = 10.sp)
+                        Text("No account. No ads. No internet needed to play locally.", color = Color(0xFFA8B9AD), fontSize = 10.sp)
                     }
                 }
             }
@@ -223,7 +223,7 @@ private fun HomePage(
 
 @Composable
 private fun MiniStat(label: String, value: String, accent: Color, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFF253653)).padding(10.dp)) {
+    Column(modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFF1A2A20)).padding(10.dp)) {
         Text(label, color = Soft, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Text(value, color = accent, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
     }
