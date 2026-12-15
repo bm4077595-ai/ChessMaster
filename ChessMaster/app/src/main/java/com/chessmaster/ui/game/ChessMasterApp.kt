@@ -319,6 +319,8 @@ private val crownPuzzles = listOf(
     CrownPuzzle("8/8/8/8/8/5KQ1/8/7k w - - 0 1", "g3g2", "A quiet corner", "Your king supports the queen's checking square."),
     CrownPuzzle("n6k/8/8/8/8/8/8/R6K w - - 0 1", "a1a8", "Loose knight", "The knight is undefended. Find the clean rook capture.", "WIN A PIECE"),
     CrownPuzzle("q6k/8/8/8/8/8/8/R6K w - - 0 1", "a1a8", "Queen under fire", "Your king is in check. Find the move that removes the attacker.", "WIN THE QUEEN"),
+    CrownPuzzle("k6n/8/8/8/8/8/8/K6R w - - 0 1", "h1h8", "Knight on the edge", "Use the open file to take the undefended knight.", "WIN A PIECE"),
+    CrownPuzzle("k6q/8/8/8/8/8/8/K6R w - - 0 1", "h1h8", "Queen on the edge", "Your king is checked along the diagonal. Remove the queen.", "WIN THE QUEEN"),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
