@@ -9,6 +9,7 @@ data class Settings(
     val palette: BoardPalette = BoardPalette.EMERALD,
     val autoFlip: Boolean = false,
     val soundEnabled: Boolean = true,
+    val vibrationEnabled: Boolean = true,
 )
 
 /** Persists user preferences on-device with SharedPreferences (no network, no account). */
@@ -32,6 +33,7 @@ class SettingsStore(context: Context) {
             palette = palette,
             autoFlip = prefs.getBoolean(KEY_AUTO_FLIP, false),
             soundEnabled = prefs.getBoolean(KEY_SOUND, true),
+            vibrationEnabled = prefs.getBoolean(KEY_VIBRATION, true),
         )
     }
 
@@ -41,6 +43,7 @@ class SettingsStore(context: Context) {
             .putString(KEY_PALETTE, settings.palette.name)
             .putBoolean(KEY_AUTO_FLIP, settings.autoFlip)
             .putBoolean(KEY_SOUND, settings.soundEnabled)
+            .putBoolean(KEY_VIBRATION, settings.vibrationEnabled)
             .apply()
     }
 
@@ -49,6 +52,7 @@ class SettingsStore(context: Context) {
         const val KEY_PALETTE = "board_palette"
         const val KEY_AUTO_FLIP = "auto_flip"
         const val KEY_SOUND = "sound_enabled"
+        const val KEY_VIBRATION = "vibration_enabled"
         const val KEY_EMERALD_MIGRATED = "emerald_palette_migrated"
     }
 }
