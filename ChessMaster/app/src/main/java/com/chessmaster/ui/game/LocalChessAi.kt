@@ -20,7 +20,7 @@ internal object LocalChessAi {
             elo < 500 -> 1
             elo < 1100 -> 2
             elo < 1800 -> 3
-            else -> 4
+            else -> 3
         }
         val scored = moves.map { move ->
             val score = -search(game.play(move), depth - 1, -MATE, MATE, 1)
