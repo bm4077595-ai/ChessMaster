@@ -32,6 +32,7 @@ data class GameUiState(
     val selected: Int? = null,
     val selectedMoves: List<Move> = emptyList(),
     val flipped: Boolean = false,
+    val reviewPly: Int? = null,
     val pendingPromotion: List<Move> = emptyList(),
     val dialog: GameDialog? = null,
     val settings: Settings = Settings(),
@@ -95,7 +96,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun onSquareTapped(square: Int) {
         val s = _state.value
         val game = s.game
-        if (game.isOver || s.isAiThinking || s.isAnalyzing || s.pendingPromotion.isNotEmpty()) return
+        if (game.isOver || s.isAiThinking || s.isAnalyzing || s.pendingPromotion.isNotEmpty() || s.reviewPly != null) return
         if (s.playAgainstAi && game.position.turn == Color.BLACK) return
 
         val chosen = s.selectedMoves.filter { it.to == square }
@@ -114,7 +115,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun onSquareDragged(from: Int, to: Int) {
         val s = _state.value
         if (s.game.isOver || s.isAiThinking || s.isAnalyzing ||
-            s.pendingPromotion.isNotEmpty() ||
+            s.pendingPromotion.isNotEmpty() || s.reviewPly != null ||
             (s.playAgainstAi && s.game.position.turn == Color.BLACK)
         ) return
         val alternatives = s.game.legalMoves().filter { it.from == from && it.to == to }
@@ -138,6 +139,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val next = s.game.play(move)
             s.copy(
                 game = next,
+                reviewPly = null,
                 selected = null,
                 selectedMoves = emptyList(),
                 pendingPromotion = emptyList(),
@@ -277,6 +279,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         persist()
         maybePlayAi()
     }
+
+    fun reviewPreviousMove() {
+        _state.update { s ->
+            if (s.game.moves.isEmpty()) s
+            else {
+                val current = s.reviewPly ?: s.game.moves.size
+                s.copy(reviewPly = (current - 1).coerceAtLeast(0), selected = null, selectedMoves = emptyList())
+            }
+        }
+    }
+
+    fun reviewNextMove() {
+        _state.update { s ->
+            val current = s.reviewPly ?: return@update s
+            val next = (current + 1).coerceAtMost(s.game.moves.size)
+            s.copy(reviewPly = if (next == s.game.moves.size) null else next)
+        }
+    }
+
+    fun exitReview() { _state.update { it.copy(reviewPly = null) } }
 
     fun onFlip() { _state.update { it.copy(flipped = !it.flipped) } }
 
