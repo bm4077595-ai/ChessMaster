@@ -311,19 +311,21 @@ private fun SettingSwitch(title: String, description: String, checked: Boolean, 
     }
 }
 
-private data class CrownPuzzle(val fen: String, val solution: String, val title: String, val hint: String)
+private data class CrownPuzzle(val fen: String, val solution: String, val title: String, val hint: String, val task: String = "MATE IN 1")
 
 private val crownPuzzles = listOf(
     CrownPuzzle("7k/8/5KQ1/8/8/8/8/8 w - - 0 1", "g6g7", "Queen's final touch", "Use the queen with the king protecting its landing square."),
     CrownPuzzle("k7/8/1QK5/8/8/8/8/8 w - - 0 1", "b6b7", "Mirror mate", "The enemy king is trapped in the corner. Cover its last escape squares."),
     CrownPuzzle("8/8/8/8/8/5KQ1/8/7k w - - 0 1", "g3g2", "A quiet corner", "Your king supports the queen's checking square."),
+    CrownPuzzle("n6k/8/8/8/8/8/8/R6K w - - 0 1", "a1a8", "Loose knight", "The knight is undefended. Find the clean rook capture.", "WIN A PIECE"),
+    CrownPuzzle("q6k/8/8/8/8/8/8/R6K w - - 0 1", "a1a8", "Queen under fire", "Your king is in check. Find the move that removes the attacker.", "WIN THE QUEEN"),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PuzzlePage(viewModel: GameViewModel, training: Boolean, onBack: () -> Unit) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
-    val dayIndex = if (training) 1 else java.time.LocalDate.now().dayOfYear % crownPuzzles.size
+    val dayIndex = if (training) kotlin.random.Random.nextInt(crownPuzzles.size) else java.time.LocalDate.now().dayOfYear % crownPuzzles.size
     var puzzleIndex by rememberSaveable(training) { mutableStateOf(dayIndex) }
     val puzzle = crownPuzzles[puzzleIndex % crownPuzzles.size]
     var game by remember(puzzleIndex) { mutableStateOf(com.chessmaster.core.ChessGame.fromFen(puzzle.fen)) }
@@ -331,7 +333,7 @@ private fun PuzzlePage(viewModel: GameViewModel, training: Boolean, onBack: () -
     var targets by remember(puzzleIndex) { mutableStateOf(emptyList<com.chessmaster.core.Move>()) }
     var solved by remember(puzzleIndex) { mutableStateOf(false) }
     var showHint by remember(puzzleIndex) { mutableStateOf(false) }
-    var feedback by remember(puzzleIndex) { mutableStateOf("Find the checkmate in one move.") }
+    var feedback by remember(puzzleIndex) { mutableStateOf(if (puzzle.task.startsWith("MATE")) "Find the checkmate in one move." else "Find the strongest capture.") }
 
     Scaffold(containerColor = Night, topBar = {
         TopAppBar(
@@ -346,10 +348,10 @@ private fun PuzzlePage(viewModel: GameViewModel, training: Boolean, onBack: () -
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (training) "PRACTICE" else "TODAY'S PUZZLE", color = Sun, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 Spacer(Modifier.weight(1f))
-                Text("MATE IN 1", color = Coral, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(puzzle.task, color = Coral, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
             Text(puzzle.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-            Text("White to move · Find checkmate.", color = Soft, fontSize = 12.sp)
+            Text(if (puzzle.task.startsWith("MATE")) "White to move · Find checkmate." else "White to move · Win material.", color = Soft, fontSize = 12.sp)
             ChessBoard(
                 position = game.position,
                 flipped = false,
@@ -366,11 +368,11 @@ private fun PuzzlePage(viewModel: GameViewModel, training: Boolean, onBack: () -
                             if (chosen.uci == puzzle.solution) {
                                 game = game.play(chosen)
                                 solved = true
-                                feedback = "Correct! Checkmate. Puzzle solved."
+                                feedback = if (puzzle.task.startsWith("MATE")) "Correct! Checkmate. Puzzle solved." else "Correct! You won material. Puzzle solved."
                             } else {
                                 selected = null
                                 targets = emptyList()
-                                feedback = "Not this move. Look for the king's escape squares."
+                                feedback = if (puzzle.task.startsWith("MATE")) "Not this move. Look for the king's escape squares." else "Not this move. Look for the loose piece and its defenders."
                             }
                         } else {
                             val piece = game.position.board[square]
