@@ -311,6 +311,7 @@ private val crownPuzzles = listOf(
     CrownPuzzle("8/8/8/8/8/5KQ1/8/7k w - - 0 1", "g3g2", "A quiet corner", "Your king supports the queen's checking square."),
 )
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PuzzlePage(viewModel: GameViewModel, training: Boolean, onBack: () -> Unit) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
