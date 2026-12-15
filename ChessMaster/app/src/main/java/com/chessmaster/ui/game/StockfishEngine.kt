@@ -7,6 +7,8 @@ import com.chessmaster.engine.Evaluation
 import com.chessmaster.engine.SearchLimits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.io.BufferedReader
 import java.io.BufferedWriter
 import java.io.File
@@ -18,11 +20,12 @@ import java.io.OutputStreamWriter
  * The engine is bundled for ARM64; callers may fall back to LocalChessAi on unsupported devices.
  */
 internal class StockfishEngine(private val application: Application) : ChessEngine {
+    private val engineMutex = Mutex()
     private var process: Process? = null
     private var reader: BufferedReader? = null
     private var writer: BufferedWriter? = null
 
-    override suspend fun start() = withContext(Dispatchers.IO) {
+    override suspend fun start() = engineMutex.withLock { withContext(Dispatchers.IO) {
         if (process?.isAlive == true) return@withContext
         val executable = File(application.applicationInfo.nativeLibraryDir, "libstockfish.so")
         check(executable.isFile) { "Stockfish binary is not installed for this device." }
@@ -42,9 +45,9 @@ internal class StockfishEngine(private val application: Application) : ChessEngi
         send("setoption name Hash value 32")
         send("isready")
         readUntil("readyok")
-    }
+    } }
 
-    override suspend fun search(fen: String, limits: SearchLimits): EngineResult = withContext(Dispatchers.IO) {
+    override suspend fun search(fen: String, limits: SearchLimits): EngineResult = engineMutex.withLock { withContext(Dispatchers.IO) {
         check(process?.isAlive == true) { "Stockfish has not started." }
         send("position fen $fen")
         val go = when {
@@ -67,11 +70,11 @@ internal class StockfishEngine(private val application: Application) : ChessEngi
             }
         }
         EngineResult(bestMove, evaluation)
-    }
+    } }
 
-    override suspend fun stop() = withContext(Dispatchers.IO) {
+    override suspend fun stop() = engineMutex.withLock { withContext(Dispatchers.IO) {
         if (process?.isAlive == true) send("stop")
-    }
+    } }
 
     override fun close() {
         runCatching {
