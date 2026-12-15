@@ -10,6 +10,7 @@ import com.chessmaster.core.Color
 import com.chessmaster.core.Move
 import com.chessmaster.core.PieceType
 import com.chessmaster.core.Fen
+import com.chessmaster.engine.SearchLimits
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,6 +35,10 @@ data class GameUiState(
     val dialog: GameDialog? = null,
     val settings: Settings = Settings(),
     val moveQualities: Map<Int, MoveQuality> = emptyMap(),
+    val moveQualitiesByPly: List<MoveQuality> = emptyList(),
+    val isAnalyzing: Boolean = false,
+    val analysisProgress: Int = 0,
+    val analysisError: String? = null,
     val playAgainstAi: Boolean = false,
     val aiDifficulty: Int = 2,
     val isAiThinking: Boolean = false,
@@ -47,6 +52,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val restored = gameStore.restore()
     private val workScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val moveTone = ToneGenerator(AudioManager.STREAM_MUSIC, 35)
+    private val stockfish = StockfishEngine(application)
     private val _state = MutableStateFlow(
         GameUiState(
             game = restored.game,
@@ -117,6 +123,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 selectedMoves = emptyList(),
                 pendingPromotion = emptyList(),
                 moveQualities = emptyMap(),
+                moveQualitiesByPly = emptyList(),
+                isAnalyzing = false,
+                analysisProgress = 0,
+                analysisError = null,
                 isAiThinking = false,
                 flipped = if (s.settings.autoFlip) next.position.turn == Color.BLACK else s.flipped,
             )
@@ -136,8 +146,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(isAiThinking = true, selected = null, selectedMoves = emptyList()) }
         workScope.launch {
             delay(220)
-            val move = withContext(Dispatchers.Default) {
-                LocalChessAi.chooseMove(snapshot.game, snapshot.aiDifficulty)
+            val move = try {
+                stockfish.start()
+                val thinkTime = when (snapshot.aiDifficulty) { 1 -> 250L; 2 -> 700L; else -> 1400L }
+                val result = stockfish.search(expectedFen, SearchLimits(moveTimeMillis = thinkTime))
+                snapshot.game.legalMoves().firstOrNull { it.uci == result.bestMoveUci }
+                    ?: withContext(Dispatchers.Default) { LocalChessAi.chooseMove(snapshot.game, snapshot.aiDifficulty) }
+            } catch (_: Throwable) {
+                withContext(Dispatchers.Default) { LocalChessAi.chooseMove(snapshot.game, snapshot.aiDifficulty) }
             }
             val current = _state.value
             if (current.playAgainstAi && current.isAiThinking &&
@@ -249,6 +265,78 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         persist()
     }
 
+    fun analyzeGame() {
+        val snapshot = _state.value
+        if (snapshot.game.moves.isEmpty() || snapshot.isAnalyzing || snapshot.isAiThinking) return
+        val game = snapshot.game
+        _state.update { it.copy(isAnalyzing = true, analysisProgress = 0, analysisError = null, moveQualities = emptyMap(), moveQualitiesByPly = emptyList()) }
+        workScope.launch {
+            try {
+                stockfish.start()
+                val qualities = ArrayList<MoveQuality>(game.moves.size)
+                for (index in game.moves.indices) {
+                    val beforeFen = Fen.toFen(game.positions[index])
+                    val afterFen = Fen.toFen(game.positions[index + 1])
+                    val best = stockfish.search(beforeFen, SearchLimits(depth = 10))
+                    val after = stockfish.search(afterFen, SearchLimits(depth = 10))
+                    val bestScore = scoreToCentipawns(best.evaluation)
+                    val playedScore = -scoreToCentipawns(after.evaluation)
+                    val loss = (bestScore - playedScore).coerceAtLeast(0)
+                    val played = game.moves[index].move
+                    val movingPiece = game.positions[index].board[played.from]
+                    val capturedPiece = game.positions[index].board[played.to]
+                    val isBrilliantSacrifice = capturedPiece == null &&
+                        (movingPiece?.type?.value ?: 0) >= 3 && loss <= 25 && bestScore >= 150
+                    val quality = when {
+                        isBrilliantSacrifice -> MoveQuality.BRILLIANT
+                        best.bestMoveUci == played.uci -> MoveQuality.BEST
+                        loss <= 10 -> MoveQuality.GREAT
+                        loss <= 25 -> MoveQuality.EXCELLENT
+                        loss <= 50 -> MoveQuality.GOOD
+                        loss <= 100 -> MoveQuality.INACCURACY
+                        loss <= 200 -> MoveQuality.MISTAKE
+                        else -> MoveQuality.BLUNDER
+                    }
+                    qualities.add(quality)
+                    _state.update { current ->
+                        if (current.gameId == snapshot.gameId && current.game.moves.size == game.moves.size) {
+                            current.copy(analysisProgress = ((index + 1) * 100) / game.moves.size)
+                        } else current
+                    }
+                }
+                val lastMove = game.lastMove
+                _state.update { current ->
+                    if (current.gameId == snapshot.gameId && current.game.moves.size == game.moves.size) {
+                        current.copy(
+                            moveQualitiesByPly = qualities,
+                            moveQualities = if (lastMove != null) mapOf(lastMove.to to qualities.last()) else emptyMap(),
+                            isAnalyzing = false,
+                            analysisProgress = 100,
+                            analysisError = null,
+                        )
+                    } else current.copy(isAnalyzing = false)
+                }
+            } catch (error: Throwable) {
+                _state.update { current ->
+                    current.copy(
+                        isAnalyzing = false,
+                        analysisError = error.message ?: "Stockfish analysis failed on this device.",
+                    )
+                }
+            }
+        }
+    }
+
+    private fun scoreToCentipawns(evaluation: com.chessmaster.engine.Evaluation?): Int = when (evaluation) {
+        is com.chessmaster.engine.Evaluation.Centipawns -> evaluation.value
+        is com.chessmaster.engine.Evaluation.MateIn -> if (evaluation.moves >= 0) {
+            100_000 - evaluation.moves * 100
+        } else {
+            -100_000 + (-evaluation.moves) * 100
+        }
+        null -> 0
+    }
+
     fun setMoveQuality(square: Int, quality: MoveQuality?) {
         _state.update { current ->
             val updated = current.moveQualities.toMutableMap()
@@ -273,6 +361,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         workScope.cancel()
         moveTone.release()
+        stockfish.close()
         super.onCleared()
     }
 }
