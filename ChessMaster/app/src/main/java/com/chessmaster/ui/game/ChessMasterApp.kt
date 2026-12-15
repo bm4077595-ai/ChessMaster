@@ -360,7 +360,7 @@ private fun mirrorPuzzleFiles(puzzle: CrownPuzzle): CrownPuzzle {
         if (index == 0 || index == 2) ('h'.code - (char.code - 'a'.code)).toChar() else char
     }.joinToString("")
     return puzzle.copy(
-        fen = listOf(mirroredBoard) + fields.drop(1).joinToString(" ").let { listOf(it) }.filter { it.isNotEmpty() }.let { it },
+        fen = (listOf(mirroredBoard) + fields.drop(1)).joinToString(" "),
         solution = mirroredMove,
         title = puzzle.title + " · mirrored",
     )
