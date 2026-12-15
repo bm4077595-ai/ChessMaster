@@ -75,7 +75,7 @@ fun GameScreen(viewModel: GameViewModel = viewModel(), onBack: () -> Unit = {}) 
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Crownfall", fontWeight = FontWeight.Bold) },
+                title = { Text("CROWNFALL", fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary, letterSpacing = 1.5.sp) },
                 navigationIcon = { TextButton(onClick = onBack) { Text("‹ Home") } },
                 actions = { TextButton(onClick = { showSettings = true }) { Text("Settings") } },
             )
@@ -96,6 +96,7 @@ fun GameScreen(viewModel: GameViewModel = viewModel(), onBack: () -> Unit = {}) 
                     palette = ui.settings.palette,
                     enabled = !game.isOver && !ui.isAiThinking && !ui.isAnalyzing && !(ui.playAgainstAi && game.position.turn == Color.BLACK),
                     onSquareClick = viewModel::onSquareTapped,
+                    onSquareDrag = viewModel::onSquareDragged,
                     modifier = modifier,
                 )
             }
@@ -119,7 +120,7 @@ fun GameScreen(viewModel: GameViewModel = viewModel(), onBack: () -> Unit = {}) 
                 }
             } else {
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     PlayerBar(game, topColor)
@@ -186,7 +187,7 @@ private fun PlayerBar(game: ChessGame, color: Color) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -211,7 +212,7 @@ private fun PlayerBar(game: ChessGame, color: Color) {
                     if (it.color == Color.WHITE) outlineGlyph(it.type) else filledGlyph(it.type)
                 },
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 18.sp,
+                fontSize = 13.sp,
                 maxLines = 1,
             )
             if (advantage > 0) {
