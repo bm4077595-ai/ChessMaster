@@ -93,7 +93,7 @@ fun GameScreen(viewModel: GameViewModel = viewModel(), onBack: () -> Unit = {}) 
                     checkSquare = if (game.isCheck) game.position.kingSquare(turn) else null,
                     qualityBadges = ui.moveQualities,
                     palette = ui.settings.palette,
-                    enabled = !game.isOver,
+                    enabled = !game.isOver && !ui.isAiThinking && !(ui.playAgainstAi && game.position.turn == Color.BLACK),
                     onSquareClick = viewModel::onSquareTapped,
                     modifier = modifier,
                 )
@@ -109,7 +109,7 @@ fun GameScreen(viewModel: GameViewModel = viewModel(), onBack: () -> Unit = {}) 
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         PlayerBar(game, topColor)
-                        StatusPanel(game, viewModel::onRestartRequested)
+                        StatusPanel(game, viewModel::onRestartRequested, ui.isAiThinking)
                         MoveHistory(game.moves)
                         PlayerBar(game, bottomColor)
                         ActionRow(ui, viewModel)
@@ -225,12 +225,12 @@ private fun PlayerBar(game: ChessGame, color: Color) {
 }
 
 @Composable
-private fun StatusPanel(game: ChessGame, onNewGame: () -> Unit) {
+private fun StatusPanel(game: ChessGame, onNewGame: () -> Unit, aiThinking: Boolean) {
     val result = game.result
     if (result == null) {
         val side = colorName(game.position.turn)
         Text(
-            text = if (game.isCheck) "$side is in check" else "$side to move",
+            text = when { aiThinking -> "Crownfall is thinking…"; game.isCheck -> "$side is in check"; else -> if (side == "Black") "Crownfall to move" else "$side to move" },
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,
             color = if (game.isCheck) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onBackground,
@@ -330,7 +330,7 @@ private fun MoveHistory(moves: List<PlayedMove>) {
 private fun ActionRow(ui: GameUiState, vm: GameViewModel) {
     val game = ui.game
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        ActionButton("Undo", game.canUndo, vm::onUndo)
+        ActionButton("Undo", game.canUndo && !ui.isAiThinking, vm::onUndo)
         ActionButton("Flip", true, vm::onFlip)
         ActionButton("Restart", true, vm::onRestartRequested)
         ActionButton("Draw", !game.isOver, vm::onDrawRequested)
