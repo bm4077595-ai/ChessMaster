@@ -78,6 +78,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 selected = null,
                 selectedMoves = emptyList(),
                 pendingPromotion = emptyList(),
+                moveQualities = emptyMap(),
                 flipped = if (s.settings.autoFlip) next.position.turn == Color.BLACK else s.flipped,
             )
         }
@@ -133,6 +134,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 selectedMoves = emptyList(),
                 pendingPromotion = emptyList(),
                 dialog = null,
+                moveQualities = emptyMap(),
                 flipped = false,
             )
         }
