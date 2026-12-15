@@ -50,9 +50,11 @@ internal class StockfishEngine(private val application: Application) : ChessEngi
     override suspend fun search(fen: String, limits: SearchLimits): EngineResult = engineMutex.withLock { withContext(Dispatchers.IO) {
         check(process?.isAlive == true) { "Stockfish has not started." }
         send("position fen $fen")
+        val depth = limits.depth
+        val moveTimeMillis = limits.moveTimeMillis
         val go = when {
-            limits.depth != null -> "go depth ${limits.depth.coerceIn(1, 30)}"
-            limits.moveTimeMillis != null -> "go movetime ${limits.moveTimeMillis.coerceIn(50, 15000)}"
+            depth != null -> "go depth ${depth.coerceIn(1, 30)}"
+            moveTimeMillis != null -> "go movetime ${moveTimeMillis.coerceIn(50, 15000)}"
             else -> "go depth 10"
         }
         send(go)
