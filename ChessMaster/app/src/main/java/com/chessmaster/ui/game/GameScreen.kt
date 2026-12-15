@@ -369,7 +369,7 @@ private fun AnalysisPanel(ui: GameUiState, vm: GameViewModel) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = vm::analyzeGame,
-                enabled = ui.game.moves.isNotEmpty() && !ui.isAnalyzing && !ui.isAiThinking,
+                enabled = ui.game.moves.isNotEmpty() && !ui.isAnalyzing && !ui.isAiThinking && ui.reviewPly == null,
             ) { Text(if (ui.moveQualitiesByPly.isEmpty()) "Full game review" else "Review all moves") }
             if (ui.isAnalyzing) Text("Stockfish: ${ui.analysisProgress}%", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
             else {
@@ -412,11 +412,11 @@ private fun ReviewControls(reviewPly: Int?, moveCount: Int, vm: GameViewModel) {
 private fun ActionRow(ui: GameUiState, vm: GameViewModel) {
     val game = ui.game
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        ActionButton("Undo", game.canUndo && !ui.isAiThinking && !ui.isAnalyzing, vm::onUndo)
+        ActionButton("Undo", game.canUndo && !ui.isAiThinking && !ui.isAnalyzing && ui.reviewPly == null, vm::onUndo)
         ActionButton("Flip", true, vm::onFlip)
-        ActionButton("Restart", !ui.isAnalyzing, vm::onRestartRequested)
-        ActionButton("Draw", !game.isOver && !ui.isAnalyzing, vm::onDrawRequested)
-        ActionButton("Resign", !game.isOver && !ui.isAnalyzing, vm::onResignRequested)
+        ActionButton("Restart", !ui.isAnalyzing && ui.reviewPly == null, vm::onRestartRequested)
+        ActionButton("Draw", !game.isOver && !ui.isAnalyzing && ui.reviewPly == null, vm::onDrawRequested)
+        ActionButton("Resign", !game.isOver && !ui.isAnalyzing && ui.reviewPly == null, vm::onResignRequested)
     }
 }
 
