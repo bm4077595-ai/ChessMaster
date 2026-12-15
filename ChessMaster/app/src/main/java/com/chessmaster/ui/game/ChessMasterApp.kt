@@ -417,7 +417,7 @@ private fun GameModePage(onBack: () -> Unit, onStart: (Boolean, Int) -> Unit) {
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 22.dp, vertical = 18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             Text("♛", color = Cyan, fontSize = 62.sp)
             Text("Choose your match", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-            Text("A real strength scale. No fake Easy / Hard labels.", color = Soft, fontSize = 12.sp, textAlign = TextAlign.Center)
+            Text("Set the opponent strength with a rating slider.", color = Soft, fontSize = 12.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(24.dp))
             Card(modifier = Modifier.fillMaxWidth().clickable { onStart(false, 900) }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(18.dp)) { Text("♟  LOCAL TWO PLAYERS", color = Cyan, fontWeight = FontWeight.Bold); Text("Play together on the same device.", color = Soft, fontSize = 12.sp) }
