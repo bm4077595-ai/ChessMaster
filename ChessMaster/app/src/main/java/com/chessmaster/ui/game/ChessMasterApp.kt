@@ -20,6 +20,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -450,34 +452,54 @@ private fun GameModePage(onBack: () -> Unit, onStart: (Boolean, Int) -> Unit) {
 
 @Composable
 private fun FeaturePage(page: String, viewModel: GameViewModel, onBack: () -> Unit) {
-    val title = when (page) { "daily" -> "Daily puzzle"; "training" -> "Training"; else -> "Statistics" }
-    val stats = viewModel.state.collectAsStateWithLifecycle().value.stats
-    val description = when (page) {
-        "daily" -> "Daily puzzles are still being built. Puzzle positions and answer checking are not included in this release."
-        "training" -> "Training lessons and tactical drills are still being built."
-        else -> "Your completed match record on this device."
-    }
+    val ui by viewModel.state.collectAsStateWithLifecycle()
+    val stats = ui.stats
+    val clipboard = LocalClipboardManager.current
     Scaffold(containerColor = Night) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("♛", color = Sun, fontSize = 64.sp)
-            Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(12.dp))
-            Text(description, color = Soft, textAlign = TextAlign.Center)
-            if (page == "stats") {
-                Spacer(Modifier.height(20.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MiniStat("PLAYED", stats.played.toString(), Cyan, Modifier.weight(1f))
-                    MiniStat("WINS", stats.wins.toString(), Sun, Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MiniStat("DRAWS", stats.draws.toString(), Violet, Modifier.weight(1f))
-                    MiniStat("LOSSES", stats.losses.toString(), Coral, Modifier.weight(1f))
-                }
-                Text("Wins, draws and losses count games against the offline opponent.", color = Soft, fontSize = 10.sp, textAlign = TextAlign.Center)
+        Column(
+            Modifier.fillMaxSize().padding(padding).padding(20.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text("YOUR CHESS RECORD", color = Cyan, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            Text("Statistics & history", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MiniStat("PLAYED", stats.played.toString(), Cyan, Modifier.weight(1f))
+                MiniStat("WINS", stats.wins.toString(), Sun, Modifier.weight(1f))
             }
-            Spacer(Modifier.height(24.dp))
-            OutlinedButton(onClick = onBack) { Text("Back to home") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MiniStat("DRAWS", stats.draws.toString(), Violet, Modifier.weight(1f))
+                MiniStat("LOSSES", stats.losses.toString(), Coral, Modifier.weight(1f))
+            }
+            Text("Wins, draws and losses count games against the offline opponent.", color = Soft, fontSize = 10.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("COMPLETED GAMES", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.weight(1f))
+                Text("${ui.history.size} saved", color = Soft, fontSize = 10.sp)
+            }
+            if (ui.history.isEmpty()) {
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                    Text("Your completed games will appear here. Open any game to copy its PGN and replay it in a chess program.", color = Soft, modifier = Modifier.padding(16.dp), fontSize = 12.sp)
+                }
+            } else {
+                ui.history.forEach { item ->
+                    Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(item.result, color = if (item.result == "White won") Cyan else Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                                Spacer(Modifier.weight(1f))
+                                Text(item.date, color = Soft, fontSize = 10.sp)
+                            }
+                            Text("vs ${item.opponent}" + if (item.opponent == "Crownfall") " · ${item.elo} Elo" else "", color = Soft, fontSize = 11.sp)
+                            Text("${item.moves} half-moves", color = Coral, fontSize = 10.sp)
+                            OutlinedButton(
+                                onClick = { clipboard.setText(AnnotatedString(item.pgn)) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("COPY PGN") }
+                        }
+                    }
+                }
+            }
+            OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back to home") }
         }
     }
 }
