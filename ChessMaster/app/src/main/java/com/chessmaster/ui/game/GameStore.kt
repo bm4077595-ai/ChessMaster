@@ -6,7 +6,7 @@ import com.chessmaster.core.ClaimableDraw
 import com.chessmaster.core.ResultReason
 import java.util.UUID
 
-internal data class GameStats(
+data class GameStats(
     val played: Int = 0,
     val wins: Int = 0,
     val draws: Int = 0,
