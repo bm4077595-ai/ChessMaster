@@ -3,6 +3,9 @@ package com.chessmaster.ui.game
 import android.app.Application
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
 import androidx.lifecycle.AndroidViewModel
 import com.chessmaster.core.ChessGame
 import com.chessmaster.core.ClaimableDraw
@@ -137,7 +140,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun onPromotionCancelled() { _state.update { it.copy(pendingPromotion = emptyList()) } }
 
     private fun commit(move: Move) {
-        if (_state.value.settings.soundEnabled) moveTone.startTone(ToneGenerator.TONE_PROP_BEEP, 75)
+        val settings = _state.value.settings
+        if (settings.soundEnabled) moveTone.startTone(ToneGenerator.TONE_PROP_BEEP, 75)
+        if (settings.vibrationEnabled) {
+            val vibrator = getApplication<Application>().getSystemService(android.content.Context.VIBRATOR_SERVICE) as? Vibrator
+            if (vibrator?.hasVibrator() == true) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) vibrator.vibrate(VibrationEffect.createOneShot(24, 45))
+                else vibrator.vibrate(24)
+            }
+        }
         _state.update { s ->
             val next = s.game.play(move)
             s.copy(
