@@ -9,6 +9,7 @@ import com.chessmaster.core.ClaimableDraw
 import com.chessmaster.core.Color
 import com.chessmaster.core.Move
 import com.chessmaster.core.PieceType
+import com.chessmaster.core.Rules
 import com.chessmaster.core.Fen
 import com.chessmaster.engine.SearchLimits
 import kotlinx.coroutines.CoroutineScope
@@ -298,8 +299,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     val played = game.moves[index].move
                     val movingPiece = game.positions[index].board[played.from]
                     val capturedPiece = game.positions[index].board[played.to]
-                    val isBrilliantSacrifice = capturedPiece == null &&
-                        (movingPiece?.type?.value ?: 0) >= 3 && loss <= 25 && bestScore >= 150
+                    val afterPosition = game.positions[index + 1]
+                    val attackedAfterMove = Rules.isSquareAttacked(afterPosition, played.to, afterPosition.turn)
+                    val defendedAfterMove = Rules.isSquareAttacked(afterPosition, played.to, afterPosition.turn.opposite)
+                    val isBrilliantSacrifice = best.bestMoveUci != played.uci &&
+                        capturedPiece == null && attackedAfterMove && !defendedAfterMove &&
+                        (movingPiece?.type?.value ?: 0) >= 3 && loss <= 20 && bestScore >= 150
                     val quality = when {
                         isBrilliantSacrifice -> MoveQuality.BRILLIANT
                         best.bestMoveUci == played.uci -> MoveQuality.BEST
