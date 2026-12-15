@@ -41,7 +41,7 @@ data class GameUiState(
     val analysisProgress: Int = 0,
     val analysisError: String? = null,
     val playAgainstAi: Boolean = false,
-    val aiDifficulty: Int = 2,
+    val aiDifficulty: Int = 900,
     val isAiThinking: Boolean = false,
     val gameId: String = "",
     val stats: GameStats = GameStats(),
@@ -69,7 +69,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     init { maybePlayAi() }
 
-    fun startNewGame(againstAi: Boolean, difficulty: Int = 2) {
+    fun startNewGame(againstAi: Boolean, difficulty: Int = 900) {
         _state.update {
             it.copy(
                 game = ChessGame.newGame(),
@@ -83,7 +83,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 analysisProgress = 0,
                 analysisError = null,
                 playAgainstAi = againstAi,
-                aiDifficulty = difficulty.coerceIn(1, 3),
+                aiDifficulty = difficulty.coerceIn(100, 2500),
                 isAiThinking = false,
                 gameId = UUID.randomUUID().toString(),
                 flipped = false,
@@ -109,6 +109,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val moves = game.legalMoves().filter { it.from == square }
             _state.update { it.copy(selected = square, selectedMoves = moves) }
         } else clearSelection()
+    }
+
+    fun onSquareDragged(from: Int, to: Int) {
+        val s = _state.value
+        if (s.game.isOver || s.isAiThinking || s.isAnalyzing ||
+            s.pendingPromotion.isNotEmpty() ||
+            (s.playAgainstAi && s.game.position.turn == Color.BLACK)
+        ) return
+        val alternatives = s.game.legalMoves().filter { it.from == from && it.to == to }
+        if (alternatives.size > 1) {
+            _state.update { it.copy(selected = from, selectedMoves = alternatives, pendingPromotion = alternatives) }
+        } else {
+            alternatives.firstOrNull()?.let(::commit)
+        }
     }
 
     fun onPromotionChosen(type: PieceType) {
@@ -138,6 +152,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         persist()
         maybePlayAi()
+        autoAnalyzeLatestMove()
     }
 
     private fun maybePlayAi() {
@@ -153,7 +168,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             delay(220)
             val move = try {
                 stockfish.start()
-                val thinkTime = when (snapshot.aiDifficulty) { 1 -> 250L; 2 -> 700L; else -> 1400L }
+                stockfish.setStrength(snapshot.aiDifficulty)
+                val thinkTime = (350L + snapshot.aiDifficulty * 0.55f).toLong().coerceIn(350L, 1800L)
                 val result = stockfish.search(expectedFen, SearchLimits(moveTimeMillis = thinkTime))
                 snapshot.game.legalMoves().firstOrNull { it.uci == result.bestMoveUci }
                     ?: withContext(Dispatchers.Default) { LocalChessAi.chooseMove(snapshot.game, snapshot.aiDifficulty) }
@@ -169,6 +185,48 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 commit(move)
             } else {
                 _state.update { it.copy(isAiThinking = false) }
+            }
+        }
+    }
+
+    private fun autoAnalyzeLatestMove() {
+        val snapshot = _state.value
+        if (snapshot.game.moves.isEmpty()) return
+        val index = snapshot.game.moves.lastIndex
+        val signature = snapshot.game.moves.joinToString("|") { it.move.uci }
+        val beforeFen = Fen.toFen(snapshot.game.positions[index])
+        val afterFen = Fen.toFen(snapshot.game.positions[index + 1])
+        val played = snapshot.game.moves[index].move
+        workScope.launch {
+            try {
+                stockfish.start()
+                stockfish.setStrength(2500)
+                val best = stockfish.search(beforeFen, SearchLimits(depth = 9))
+                val after = stockfish.search(afterFen, SearchLimits(depth = 9))
+                val bestScore = scoreToCentipawns(best.evaluation)
+                val playedScore = -scoreToCentipawns(after.evaluation)
+                val loss = (bestScore - playedScore).coerceAtLeast(0)
+                val quality = when {
+                    best.bestMoveUci == played.uci -> MoveQuality.BEST
+                    loss <= 10 -> MoveQuality.GREAT
+                    loss <= 25 -> MoveQuality.EXCELLENT
+                    loss <= 50 -> MoveQuality.GOOD
+                    loss <= 100 -> MoveQuality.INACCURACY
+                    loss <= 200 -> MoveQuality.MISTAKE
+                    else -> MoveQuality.BLUNDER
+                }
+                _state.update { current ->
+                    if (current.gameId != snapshot.gameId ||
+                        current.game.moves.joinToString("|") { it.move.uci } != signature
+                    ) current else {
+                        val labels = current.moveQualitiesByPly.toMutableList()
+                        while (labels.size < current.game.moves.size) labels.add(MoveQuality.GOOD)
+                        labels[index] = quality
+                        current.copy(moveQualitiesByPly = labels, moveQualities = mapOf(played.to to quality))
+                    }
+                }
+            } catch (_: Throwable) {
+                // Automatic labels are best-effort; full review can report engine errors.
             }
         }
     }
