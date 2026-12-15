@@ -15,17 +15,19 @@ internal object LocalChessAi {
     fun chooseMove(game: ChessGame, difficulty: Int): Move? {
         val moves = game.legalMoves()
         if (moves.isEmpty()) return null
-        val depth = when (difficulty.coerceIn(1, 3)) {
-            1 -> 1
-            2 -> 2
+        val elo = difficulty.coerceIn(100, 2500)
+        val depth = when {
+            elo < 500 -> 1
+            elo < 1100 -> 2
+            elo < 1800 -> 3
             else -> 3
         }
         val scored = moves.map { move ->
             val score = -search(game.play(move), depth - 1, -MATE, MATE, 1)
             move to score
         }.sortedByDescending { it.second }
-        if (depth == 1 && scored.size > 1) {
-            val top = scored.take(minOf(3, scored.size))
+        if (elo < 500 && scored.size > 1) {
+            val top = scored.take(minOf(5, scored.size))
             return top[Random.nextInt(top.size)].first
         }
         return scored.first().first

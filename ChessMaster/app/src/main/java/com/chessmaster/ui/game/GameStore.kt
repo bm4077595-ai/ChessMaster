@@ -52,7 +52,7 @@ internal class GameStore(context: Context) {
         return RestoredGame(
             game = game,
             againstAi = prefs.getBoolean(KEY_AI, false),
-            difficulty = prefs.getInt(KEY_DIFFICULTY, 2).coerceIn(1, 3),
+            difficulty = prefs.getInt(KEY_DIFFICULTY, 900).let { if (it in 1..3) listOf(400, 900, 1600)[it - 1] else it.coerceIn(100, 2500) },
             gameId = prefs.getString(KEY_GAME_ID, null) ?: UUID.randomUUID().toString(),
             stats = stats(),
         )

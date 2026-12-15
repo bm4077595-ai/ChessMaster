@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -75,7 +76,7 @@ fun GameScreen(viewModel: GameViewModel = viewModel(), onBack: () -> Unit = {}) 
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Crownfall", fontWeight = FontWeight.Bold) },
+                title = { Text("CROWNFALL", fontWeight = FontWeight.Black, color = MaterialTheme.colorScheme.primary, letterSpacing = 1.5.sp) },
                 navigationIcon = { TextButton(onClick = onBack) { Text("‹ Home") } },
                 actions = { TextButton(onClick = { showSettings = true }) { Text("Settings") } },
             )
@@ -83,19 +84,24 @@ fun GameScreen(viewModel: GameViewModel = viewModel(), onBack: () -> Unit = {}) 
     ) { padding ->
         BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
             val landscape = maxWidth > maxHeight
+            val reviewPly = ui.reviewPly
+            val shownPosition = reviewPly?.let { game.positions.getOrNull(it) } ?: game.position
+            val reviewedMove = reviewPly?.takeIf { it > 0 }?.let { game.moves.getOrNull(it - 1)?.move }
+            val reviewedQuality = reviewPly?.takeIf { it > 0 }?.let { ui.moveQualitiesByPly.getOrNull(it - 1) }
+            val boardBadges = if (reviewPly == null) ui.moveQualities else if (reviewedMove != null && reviewedQuality != null) mapOf(reviewedMove.to to reviewedQuality) else emptyMap()
             val board: @Composable (Modifier) -> Unit = { modifier ->
-                val turn = game.position.turn
                 ChessBoard(
-                    position = game.position,
+                    position = shownPosition,
                     flipped = ui.flipped,
-                    selected = ui.selected,
-                    targets = ui.selectedMoves.map { it.to }.toSet(),
-                    lastMoveSquares = game.lastMove?.let { setOf(it.from, it.to) } ?: emptySet(),
-                    checkSquare = if (game.isCheck) game.position.kingSquare(turn) else null,
-                    qualityBadges = ui.moveQualities,
+                    selected = if (reviewPly == null) ui.selected else null,
+                    targets = if (reviewPly == null) ui.selectedMoves.map { it.to }.toSet() else emptySet(),
+                    lastMoveSquares = if (reviewPly == null) game.lastMove?.let { setOf(it.from, it.to) } ?: emptySet() else reviewedMove?.let { setOf(it.from, it.to) } ?: emptySet(),
+                    checkSquare = if (reviewPly == null && game.isCheck) shownPosition.kingSquare(shownPosition.turn) else null,
+                    qualityBadges = boardBadges,
                     palette = ui.settings.palette,
-                    enabled = !game.isOver && !ui.isAiThinking && !ui.isAnalyzing && !(ui.playAgainstAi && game.position.turn == Color.BLACK),
+                    enabled = reviewPly == null && !game.isOver && !ui.isAiThinking && !ui.isAnalyzing && !(ui.playAgainstAi && game.position.turn == Color.BLACK),
                     onSquareClick = viewModel::onSquareTapped,
+                    onSquareDrag = viewModel::onSquareDragged,
                     modifier = modifier,
                 )
             }
@@ -110,7 +116,8 @@ fun GameScreen(viewModel: GameViewModel = viewModel(), onBack: () -> Unit = {}) 
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         PlayerBar(game, topColor)
-                        StatusPanel(game, viewModel::onRestartRequested, ui.isAiThinking)
+                        ReviewControls(ui.reviewPly, game.moves.size, viewModel)
+                        StatusPanel(game, viewModel::onRestartRequested, ui.isAiThinking, ui.reviewPly)
                         MoveHistory(game.moves, ui.moveQualitiesByPly)
                         AnalysisPanel(ui, viewModel)
                         PlayerBar(game, bottomColor)
@@ -119,13 +126,14 @@ fun GameScreen(viewModel: GameViewModel = viewModel(), onBack: () -> Unit = {}) 
                 }
             } else {
                 Column(
-                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 4.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     PlayerBar(game, topColor)
                     board(Modifier.fillMaxWidth())
+                    ReviewControls(ui.reviewPly, game.moves.size, viewModel)
                     PlayerBar(game, bottomColor)
-                    StatusPanel(game, viewModel::onRestartRequested, ui.isAiThinking)
+                    StatusPanel(game, viewModel::onRestartRequested, ui.isAiThinking, ui.reviewPly)
                     MoveHistory(game.moves, ui.moveQualitiesByPly)
                         AnalysisPanel(ui, viewModel)
                     ActionRow(ui, viewModel)
@@ -186,7 +194,7 @@ private fun PlayerBar(game: ChessGame, color: Color) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            Modifier.padding(horizontal = 9.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -211,7 +219,7 @@ private fun PlayerBar(game: ChessGame, color: Color) {
                     if (it.color == Color.WHITE) outlineGlyph(it.type) else filledGlyph(it.type)
                 },
                 color = MaterialTheme.colorScheme.onSurface,
-                fontSize = 18.sp,
+                fontSize = 13.sp,
                 maxLines = 1,
             )
             if (advantage > 0) {
@@ -228,7 +236,11 @@ private fun PlayerBar(game: ChessGame, color: Color) {
 }
 
 @Composable
-private fun StatusPanel(game: ChessGame, onNewGame: () -> Unit, aiThinking: Boolean) {
+private fun StatusPanel(game: ChessGame, onNewGame: () -> Unit, aiThinking: Boolean, reviewPly: Int? = null) {
+    if (reviewPly != null) {
+        Text("Reviewing position after $reviewPly / ${game.moves.size} moves", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+        return
+    }
     val result = game.result
     if (result == null) {
         val side = colorName(game.position.turn)
@@ -249,11 +261,17 @@ private fun StatusPanel(game: ChessGame, onNewGame: () -> Unit, aiThinking: Bool
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                val checkmate = result.reason == ResultReason.CHECKMATE
+                val titleScale by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (checkmate) 1.06f else 1f,
+                    label = "checkmate-title-pulse"
+                )
                 Text(
-                    resultTitle(result),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    if (checkmate) "♜  CHECKMATE  ♜" else resultTitle(result),
+                    modifier = Modifier.scale(titleScale),
+                    fontWeight = FontWeight.Black,
+                    fontSize = if (checkmate) 20.sp else 18.sp,
+                    color = if (checkmate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 Text(
                     resultDetail(result),
@@ -285,7 +303,7 @@ private fun resultDetail(r: GameResult) = when (r.reason) {
 }
 
 @Composable
-private fun MoveHistory(moves: List<PlayedMove>, qualities: List<MoveQuality>) {
+private fun MoveHistory(moves: List<PlayedMove>, qualities: List<MoveQuality?>) {
     val rows = (moves.size + 1) / 2
     val listState = rememberLazyListState()
     LaunchedEffect(moves.size) {
@@ -351,10 +369,13 @@ private fun AnalysisPanel(ui: GameUiState, vm: GameViewModel) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = vm::analyzeGame,
-                enabled = ui.game.moves.isNotEmpty() && !ui.isAnalyzing && !ui.isAiThinking,
-            ) { Text(if (ui.moveQualitiesByPly.isEmpty()) "Analyze moves" else "Analyze again") }
+                enabled = ui.game.moves.isNotEmpty() && !ui.isAnalyzing && !ui.isAiThinking && ui.reviewPly == null,
+            ) { Text(if (ui.moveQualitiesByPly.isEmpty()) "Full game review" else "Review all moves") }
             if (ui.isAnalyzing) Text("Stockfish: ${ui.analysisProgress}%", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
-            else if (ui.moveQualitiesByPly.isNotEmpty()) Text("Engine review complete", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
+            else {
+                val reviewed = ui.moveQualitiesByPly.count { it != null }
+                if (reviewed > 0) Text("$reviewed / ${ui.game.moves.size} moves graded automatically", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
+            }
         }
         if (ui.isAnalyzing) {
             LinearProgressIndicator(progress = ui.analysisProgress / 100f, modifier = Modifier.fillMaxWidth())
@@ -366,14 +387,36 @@ private fun AnalysisPanel(ui: GameUiState, vm: GameViewModel) {
 }
 
 @Composable
+private fun ReviewControls(reviewPly: Int?, moveCount: Int, vm: GameViewModel) {
+    if (moveCount == 0) return
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        OutlinedButton(onClick = vm::reviewPreviousMove, enabled = reviewPly == null || reviewPly > 0, modifier = Modifier.weight(1f)) {
+            Text("‹ Previous", fontSize = 11.sp)
+        }
+        OutlinedButton(onClick = vm::reviewNextMove, enabled = reviewPly != null, modifier = Modifier.weight(1f)) {
+            Text("Next ›", fontSize = 11.sp)
+        }
+        if (reviewPly != null) {
+            Button(onClick = vm::exitReview, modifier = Modifier.weight(1f)) { Text("Live", fontSize = 11.sp) }
+        } else {
+            Text("LIVE", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
 private fun ActionRow(ui: GameUiState, vm: GameViewModel) {
     val game = ui.game
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        ActionButton("Undo", game.canUndo && !ui.isAiThinking && !ui.isAnalyzing, vm::onUndo)
+        ActionButton("Undo", game.canUndo && !ui.isAiThinking && !ui.isAnalyzing && ui.reviewPly == null, vm::onUndo)
         ActionButton("Flip", true, vm::onFlip)
-        ActionButton("Restart", !ui.isAnalyzing, vm::onRestartRequested)
-        ActionButton("Draw", !game.isOver && !ui.isAnalyzing, vm::onDrawRequested)
-        ActionButton("Resign", !game.isOver && !ui.isAnalyzing, vm::onResignRequested)
+        ActionButton("Restart", !ui.isAnalyzing && ui.reviewPly == null, vm::onRestartRequested)
+        ActionButton("Draw", !game.isOver && !ui.isAnalyzing && ui.reviewPly == null, vm::onDrawRequested)
+        ActionButton("Resign", !game.isOver && !ui.isAnalyzing && ui.reviewPly == null, vm::onResignRequested)
     }
 }
 

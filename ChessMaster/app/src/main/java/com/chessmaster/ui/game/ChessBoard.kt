@@ -3,6 +3,7 @@ package com.chessmaster.ui.game
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -16,11 +17,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color as UiColor
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,9 +42,10 @@ import com.chessmaster.core.Piece
 import com.chessmaster.core.Position
 import com.chessmaster.core.Square
 import com.chessmaster.ui.theme.BoardPalette
+import kotlin.math.floor
 
-private val LastMoveTint = UiColor(0xFFF6E04A).copy(alpha = 0.50f)
-private val SelectedTint = UiColor(0xFF4FC3F7).copy(alpha = 0.55f)
+private val LastMoveTint = UiColor(0xFF39D98A).copy(alpha = 0.34f)
+private val SelectedTint = UiColor(0xFFB8E6C5).copy(alpha = 0.42f)
 private val CheckTint = UiColor(0xFFE53935).copy(alpha = 0.70f)
 private val MarkerColor = UiColor.Black.copy(alpha = 0.28f)
 
@@ -58,6 +65,7 @@ fun ChessBoard(
     palette: BoardPalette,
     enabled: Boolean,
     onSquareClick: (Int) -> Unit,
+    onSquareDrag: (Int, Int) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(
@@ -95,7 +103,17 @@ fun ChessBoard(
                             rankLabel = if (col == 0) (rank + 1).toString() else null,
                             description = describe(sq, piece),
                             enabled = enabled,
+                            visualRow = row,
+                            visualCol = col,
+                            flipped = flipped,
                             onClick = { onSquareClick(sq) },
+                            onDragTo = { targetRow, targetCol ->
+                                if (targetRow in 0..7 && targetCol in 0..7) {
+                                    val targetFile = if (flipped) 7 - targetCol else targetCol
+                                    val targetRank = if (flipped) targetRow else 7 - targetRow
+                                    onSquareDrag(sq, Square.of(targetFile, targetRank))
+                                }
+                            },
                         )
                     }
                 }
@@ -128,14 +146,35 @@ private fun BoardSquare(
     rankLabel: String?,
     description: String,
     enabled: Boolean,
+    visualRow: Int,
+    visualCol: Int,
+    flipped: Boolean,
     onClick: () -> Unit,
+    onDragTo: (Int, Int) -> Unit,
 ) {
+    var dragPosition by remember { mutableStateOf(Offset.Zero) }
+    var didDrag by remember { mutableStateOf(false) }
     Box(
         modifier = Modifier
             .size(size)
             .background(squareColor)
             .semantics { contentDescription = description }
-            .clickable(enabled = enabled, onClick = onClick),
+            .clickable(enabled = enabled, onClick = onClick)
+            .pointerInput(enabled, visualRow, visualCol) {
+                if (enabled) detectDragGestures(
+                    onDragStart = { dragPosition = it; didDrag = true },
+                    onDrag = { change, _ -> dragPosition = change.position; change.consume() },
+                    onDragEnd = {
+                        if (didDrag) {
+                            val targetCol = visualCol + floor(dragPosition.x / this.size.width).toInt()
+                            val targetRow = visualRow + floor(dragPosition.y / this.size.height).toInt()
+                            if (targetRow in 0..7 && targetCol in 0..7) onDragTo(targetRow, targetCol)
+                        }
+                        didDrag = false
+                    },
+                    onDragCancel = { didDrag = false }
+                )
+            },
         contentAlignment = Alignment.Center,
     ) {
         if (isLastMove) Box(Modifier.fillMaxSize().background(LastMoveTint))
@@ -163,18 +202,29 @@ private fun BoardSquare(
 
         if (piece != null) {
             val white = piece.color == Color.WHITE
-            Text(
-                text = filledGlyph(piece.type),
-                style = TextStyle(
-                    color = if (white) UiColor(0xFFFFFDF5) else UiColor(0xFF161616),
-                    fontSize = glyphSize,
-                    shadow = Shadow(
-                        color = if (white) UiColor(0xCC000000) else UiColor(0x88FFFFFF),
-                        offset = Offset(0f, 2f),
-                        blurRadius = 4f,
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = filledGlyph(piece.type),
+                    modifier = Modifier.padding(top = 3.dp),
+                    style = TextStyle(
+                        color = UiColor(0xFF001A0B),
+                        fontSize = glyphSize,
+                        shadow = Shadow(color = UiColor(0xFF001A0B), offset = Offset(0f, 4f), blurRadius = 5f),
                     ),
-                ),
-            )
+                )
+                Text(
+                    text = filledGlyph(piece.type),
+                    style = TextStyle(
+                        color = if (white) UiColor(0xFFD8F5E1) else UiColor(0xFF2D7949),
+                        fontSize = glyphSize,
+                        shadow = Shadow(
+                            color = if (white) UiColor(0xCC001A0B) else UiColor(0xFF07150D),
+                            offset = Offset(0f, 2f),
+                            blurRadius = 5f,
+                        ),
+                    ),
+                )
+            }
         }
 
         if (quality != null) {

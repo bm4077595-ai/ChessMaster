@@ -1,5 +1,6 @@
 package com.chessmaster.ui.game
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -28,13 +29,13 @@ import com.chessmaster.ui.theme.BoardPalette
 import com.chessmaster.ui.theme.ThemeMode
 import kotlinx.coroutines.delay
 
-private val Night = Color(0xFF10182B)
-private val Panel = Color(0xFF1B2943)
-private val Cyan = Color(0xFF39D6C5)
-private val Coral = Color(0xFFFF786B)
-private val Violet = Color(0xFF9A83FF)
-private val Sun = Color(0xFFFFC857)
-private val Soft = Color(0xFFB7C4D9)
+private val Night = Color(0xFF050907)
+private val Panel = Color(0xFF101A14)
+private val Cyan = Color(0xFF39D98A)
+private val Coral = Color(0xFF9DD9B2)
+private val Violet = Color(0xFF5C9C78)
+private val Sun = Color(0xFFB8E6C5)
+private val Soft = Color(0xFFA8B9AD)
 
 @Composable
 fun ChessMasterApp(viewModel: GameViewModel) {
@@ -44,7 +45,8 @@ fun ChessMasterApp(viewModel: GameViewModel) {
     if (intro) {
         CrownfallIntro()
     } else {
-        when (page) {
+        Crossfade(targetState = page, label = "crownfall-page-transition") { currentPage ->
+        when (currentPage) {
             "game" -> GameScreen(viewModel = viewModel, onBack = { page = "home" })
             "settings" -> SettingsPage(viewModel) { page = "home" }
             "mode" -> GameModePage(onBack = { page = "home" }) { againstAi, difficulty -> viewModel.startNewGame(againstAi, difficulty); page = "game" }
@@ -59,6 +61,7 @@ fun ChessMasterApp(viewModel: GameViewModel) {
                 onTraining = { page = "training" },
                 onStats = { page = "stats" },
             )
+        }
         }
     }
 }
@@ -76,32 +79,35 @@ private fun CrownfallIntro() {
     )
     val crownY = remember { Animatable((-125).dp.value) }
     val crownRotation = remember { Animatable(-24f) }
+    val titleRookY = remember { Animatable((-70).dp.value) }
     LaunchedEffect(Unit) {
         delay(120)
         landed = true
         delay(460)
         crownY.animateTo(104f, spring(dampingRatio = 0.42f, stiffness = 150f))
         crownRotation.animateTo(18f, spring(dampingRatio = 0.45f))
+        delay(180)
+        titleRookY.animateTo(0f, spring(dampingRatio = 0.48f, stiffness = 180f))
         delay(1500)
     }
     Box(
         Modifier.fillMaxSize().background(
-            Brush.linearGradient(listOf(Color(0xFF172C52), Color(0xFF4C3D91), Color(0xFF087F83), Color(0xFFFF826D)))
+            Brush.radialGradient(listOf(Color(0xFF164A2D), Color(0xFF07150D), Night))
         ),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.height(190.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text("♛", modifier = Modifier.offset(y = queenY).scale(queenScale), color = Color(0xFFFFE7A6), fontSize = 112.sp)
-                Text("👑", modifier = Modifier.offset(x = 47.dp, y = crownY.value.dp).graphicsLayer(rotationZ = crownRotation.value).scale(0.9f), fontSize = 35.sp)
+                Text("♛", modifier = Modifier.offset(y = queenY).scale(queenScale), color = Color(0xFF4BE08F), fontSize = 112.sp)
+                Text("♜", modifier = Modifier.offset(x = 47.dp, y = crownY.value.dp).graphicsLayer(rotationZ = crownRotation.value).scale(0.9f), color = Color(0xFFB8E6C5), fontSize = 35.sp)
                 Text("✦", modifier = Modifier.offset(x = (-86).dp, y = (-28).dp), color = Cyan, fontSize = 26.sp)
-                Text("✧", modifier = Modifier.offset(x = 92.dp, y = 22.dp), color = Sun, fontSize = 30.sp)
+                Text("♜", modifier = Modifier.offset(x = 92.dp, y = 22.dp), color = Sun, fontSize = 30.sp)
             }
             Spacer(Modifier.height(10.dp))
-            Text("CROWNFALL", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
-            Text("THINK BEYOND THE BOARD", color = Color(0xFFE4F4F5), fontSize = 10.sp, letterSpacing = 3.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) { Text("CROWNFA", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp); Text("♜♜", modifier = Modifier.offset(y = titleRookY.value.dp), color = Color(0xFF39D98A), fontSize = 29.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
+            Text("THINK BEYOND THE BOARD", color = Color(0xFFA8B9AD), fontSize = 10.sp, letterSpacing = 3.sp)
         }
-        Text("♟   ♞   ♝   ♜", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 38.dp), color = Color.White.copy(alpha = 0.55f), fontSize = 24.sp, letterSpacing = 8.sp)
+        Text("♟   ♞   ♝   ♜", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 38.dp), color = Color(0xFF39D98A).copy(alpha = 0.55f), fontSize = 24.sp, letterSpacing = 8.sp)
     }
 }
 
@@ -118,7 +124,7 @@ private fun HomePage(
     Scaffold(
         containerColor = Night,
         bottomBar = {
-            Surface(color = Color(0xFF18243B), shadowElevation = 10.dp) {
+            Surface(color = Color(0xFF0C1510), shadowElevation = 10.dp) {
                 Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 22.dp, vertical = 11.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     NavItem("⌂", "Home", true) {}
                     NavItem("♟", "Play", false, onPlay)
@@ -134,11 +140,14 @@ private fun HomePage(
         ) {
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Cyan, Violet, Coral))), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(Brush.linearGradient(listOf(Color(0xFF39D98A), Color(0xFF0D6B3A)))), contentAlignment = Alignment.Center) {
                     Text("♛", color = Night, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(Modifier.padding(start = 12.dp)) {
-                    Text("CROWNFALL", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("CROWN", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                        Text("FALL", color = Cyan, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    }
                     Text("Your chess journey", color = Soft, fontSize = 11.sp)
                 }
                 Spacer(Modifier.weight(1f))
@@ -200,12 +209,12 @@ private fun HomePage(
                 HomeTile("▥", "Statistics", "Review your progress", Cyan, Modifier.weight(1f), onStats)
                 HomeTile("⚙", "Settings", "Customize your board", Sun, Modifier.weight(1f), onSettings)
             }
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF173C48)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFF15281D)), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("✦", color = Sun, fontSize = 25.sp)
                     Column(Modifier.padding(start = 12.dp)) {
                         Text("YOUR GAMES STAY YOURS", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                        Text("No account. No ads. No internet needed to play locally.", color = Color(0xFFB8D8D8), fontSize = 10.sp)
+                        Text("No account. No ads. No internet needed to play locally.", color = Color(0xFFA8B9AD), fontSize = 10.sp)
                     }
                 }
             }
@@ -216,7 +225,7 @@ private fun HomePage(
 
 @Composable
 private fun MiniStat(label: String, value: String, accent: Color, modifier: Modifier) {
-    Column(modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFF253653)).padding(10.dp)) {
+    Column(modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFF1A2A20)).padding(10.dp)) {
         Text(label, color = Soft, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
         Text(value, color = accent, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
     }
@@ -304,19 +313,23 @@ private fun SettingSwitch(title: String, description: String, checked: Boolean, 
     }
 }
 
-private data class CrownPuzzle(val fen: String, val solution: String, val title: String, val hint: String)
+private data class CrownPuzzle(val fen: String, val solution: String, val title: String, val hint: String, val task: String = "MATE IN 1")
 
 private val crownPuzzles = listOf(
     CrownPuzzle("7k/8/5KQ1/8/8/8/8/8 w - - 0 1", "g6g7", "Queen's final touch", "Use the queen with the king protecting its landing square."),
     CrownPuzzle("k7/8/1QK5/8/8/8/8/8 w - - 0 1", "b6b7", "Mirror mate", "The enemy king is trapped in the corner. Cover its last escape squares."),
     CrownPuzzle("8/8/8/8/8/5KQ1/8/7k w - - 0 1", "g3g2", "A quiet corner", "Your king supports the queen's checking square."),
+    CrownPuzzle("n6k/8/8/8/8/8/8/R6K w - - 0 1", "a1a8", "Loose knight", "The knight is undefended. Find the clean rook capture.", "WIN A PIECE"),
+    CrownPuzzle("q6k/8/8/8/8/8/8/R6K w - - 0 1", "a1a8", "Queen under fire", "Your king is in check. Find the move that removes the attacker.", "WIN THE QUEEN"),
+    CrownPuzzle("k6n/8/8/8/8/8/8/K6R w - - 0 1", "h1h8", "Knight on the edge", "Use the open file to take the undefended knight.", "WIN A PIECE"),
+    CrownPuzzle("k6q/8/8/8/8/8/8/K6R w - - 0 1", "h1h8", "Queen on the edge", "Your king is checked along the diagonal. Remove the queen.", "WIN THE QUEEN"),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PuzzlePage(viewModel: GameViewModel, training: Boolean, onBack: () -> Unit) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
-    val dayIndex = if (training) 1 else java.time.LocalDate.now().dayOfYear % crownPuzzles.size
+    val dayIndex = if (training) kotlin.random.Random.nextInt(crownPuzzles.size) else java.time.LocalDate.now().dayOfYear % crownPuzzles.size
     var puzzleIndex by rememberSaveable(training) { mutableStateOf(dayIndex) }
     val puzzle = crownPuzzles[puzzleIndex % crownPuzzles.size]
     var game by remember(puzzleIndex) { mutableStateOf(com.chessmaster.core.ChessGame.fromFen(puzzle.fen)) }
@@ -324,7 +337,7 @@ private fun PuzzlePage(viewModel: GameViewModel, training: Boolean, onBack: () -
     var targets by remember(puzzleIndex) { mutableStateOf(emptyList<com.chessmaster.core.Move>()) }
     var solved by remember(puzzleIndex) { mutableStateOf(false) }
     var showHint by remember(puzzleIndex) { mutableStateOf(false) }
-    var feedback by remember(puzzleIndex) { mutableStateOf("Find the checkmate in one move.") }
+    var feedback by remember(puzzleIndex) { mutableStateOf(if (puzzle.task.startsWith("MATE")) "Find the checkmate in one move." else "Find the strongest capture.") }
 
     Scaffold(containerColor = Night, topBar = {
         TopAppBar(
@@ -339,10 +352,10 @@ private fun PuzzlePage(viewModel: GameViewModel, training: Boolean, onBack: () -
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (training) "PRACTICE" else "TODAY'S PUZZLE", color = Sun, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 Spacer(Modifier.weight(1f))
-                Text("MATE IN 1", color = Coral, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text(puzzle.task, color = Coral, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
             Text(puzzle.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-            Text("White to move · Find checkmate.", color = Soft, fontSize = 12.sp)
+            Text(if (puzzle.task.startsWith("MATE")) "White to move · Find checkmate." else "White to move · Win material.", color = Soft, fontSize = 12.sp)
             ChessBoard(
                 position = game.position,
                 flipped = false,
@@ -359,11 +372,11 @@ private fun PuzzlePage(viewModel: GameViewModel, training: Boolean, onBack: () -
                             if (chosen.uci == puzzle.solution) {
                                 game = game.play(chosen)
                                 solved = true
-                                feedback = "Correct! Checkmate. Puzzle solved."
+                                feedback = if (puzzle.task.startsWith("MATE")) "Correct! Checkmate. Puzzle solved." else "Correct! You won material. Puzzle solved."
                             } else {
                                 selected = null
                                 targets = emptyList()
-                                feedback = "Not this move. Look for the king's escape squares."
+                                feedback = if (puzzle.task.startsWith("MATE")) "Not this move. Look for the king's escape squares." else "Not this move. Look for the loose piece and its defenders."
                             }
                         } else {
                             val piece = game.position.board[square]
@@ -399,30 +412,31 @@ private fun PuzzlePage(viewModel: GameViewModel, training: Boolean, onBack: () -
 
 @Composable
 private fun GameModePage(onBack: () -> Unit, onStart: (Boolean, Int) -> Unit) {
-    var difficulty by rememberSaveable { mutableStateOf(2) }
+    var elo by rememberSaveable { mutableStateOf(900f) }
     Scaffold(containerColor = Night) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(22.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("♛", color = Sun, fontSize = 62.sp)
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 22.dp, vertical = 18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("♛", color = Cyan, fontSize = 62.sp)
             Text("Choose your match", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Pick how you want to play.", color = Soft, fontSize = 12.sp)
+            Text("Set the opponent strength with a rating slider.", color = Soft, fontSize = 12.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(24.dp))
-            Card(modifier = Modifier.fillMaxWidth().clickable { onStart(false, difficulty) }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.padding(18.dp)) {
-                    Text("♟  LOCAL TWO PLAYERS", color = Cyan, fontWeight = FontWeight.Bold)
-                    Text("Play together on the same device.", color = Soft, fontSize = 12.sp)
-                }
+            Card(modifier = Modifier.fillMaxWidth().clickable { onStart(false, 900) }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(18.dp)) { Text("♟  LOCAL TWO PLAYERS", color = Cyan, fontWeight = FontWeight.Bold); Text("Play together on the same device.", color = Soft, fontSize = 12.sp) }
             }
             Spacer(Modifier.height(12.dp))
             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("⚔  PLAY AGAINST CROWNFALL", color = Coral, fontWeight = FontWeight.Bold)
-                    Text("Offline computer opponent. Choose its strength:", color = Soft, fontSize = 12.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        listOf(1 to "Easy", 2 to "Medium", 3 to "Hard").forEach { (level, label) ->
-                            FilterChip(selected = difficulty == level, onClick = { difficulty = level }, label = { Text(label) })
-                        }
+                    Text("⚔  PLAY AGAINST CROWNFALL", color = Cyan, fontWeight = FontWeight.Bold)
+                    Text("Choose the opponent approximate playing strength.", color = Soft, fontSize = 12.sp)
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(elo.toInt().toString(), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
+                        Text(" ELO", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 5.dp))
+                        Spacer(Modifier.weight(1f))
+                        Text(when { elo < 500 -> "Beginner"; elo < 1000 -> "Casual"; elo < 1600 -> "Club"; elo < 2200 -> "Expert"; else -> "Master" }, color = Soft, fontSize = 12.sp)
                     }
-                    Button(onClick = { onStart(true, difficulty) }, modifier = Modifier.fillMaxWidth()) { Text("Start vs computer") }
+                    Slider(value = elo, onValueChange = { elo = it }, valueRange = 100f..2500f, steps = 23, colors = SliderDefaults.colors(thumbColor = Cyan, activeTrackColor = Cyan, inactiveTrackColor = Color(0xFF294334)))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("100", color = Soft, fontSize = 10.sp); Text("2500", color = Soft, fontSize = 10.sp) }
+                    Text("Higher rating means stronger play and fewer deliberate mistakes. Actual strength depends on the device and engine.", color = Soft, fontSize = 11.sp)
+                    Button(onClick = { onStart(true, elo.toInt()) }, modifier = Modifier.fillMaxWidth()) { Text("Start vs " + elo.toInt() + " ELO") }
                 }
             }
             Spacer(Modifier.height(18.dp))
