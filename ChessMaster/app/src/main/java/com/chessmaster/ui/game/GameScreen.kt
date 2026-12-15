@@ -372,7 +372,10 @@ private fun AnalysisPanel(ui: GameUiState, vm: GameViewModel) {
                 enabled = ui.game.moves.isNotEmpty() && !ui.isAnalyzing && !ui.isAiThinking,
             ) { Text(if (ui.moveQualitiesByPly.isEmpty()) "Full game review" else "Review all moves") }
             if (ui.isAnalyzing) Text("Stockfish: ${ui.analysisProgress}%", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
-            else if (ui.moveQualitiesByPly.isNotEmpty()) Text("Engine review complete", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
+            else {
+                val reviewed = ui.moveQualitiesByPly.count { it != null }
+                if (reviewed > 0) Text("$reviewed / ${ui.game.moves.size} moves graded automatically", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
+            }
         }
         if (ui.isAnalyzing) {
             LinearProgressIndicator(progress = ui.analysisProgress / 100f, modifier = Modifier.fillMaxWidth())
