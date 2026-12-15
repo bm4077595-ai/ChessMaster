@@ -277,6 +277,7 @@ private fun SettingsPage(viewModel: GameViewModel, onBack: () -> Unit) {
             SettingsGroup("ABOUT") {
                 Text("Crownfall • Offline chess", color = Color.White, fontWeight = FontWeight.SemiBold)
                 Text("A colorful chess space built for focused play.", color = Soft, fontSize = 12.sp)
+                Text("Analysis engine: Stockfish 19 • GPL-3.0-or-later • provided without warranty. Full license is included in the app; source: official-stockfish/Stockfish.", color = Soft, fontSize = 10.sp)
             }
         }
     }
