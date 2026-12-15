@@ -3,10 +3,10 @@
 A premium, fully offline chess app for Android: Kotlin, Jetpack Compose, Material 3.
 Phase 1 delivers complete chess rules and local two-player play on one device.
 
-> **Build status:** this source was written in an environment with no Kotlin compiler, Gradle, Android SDK or network,
-> so it has **not yet been compiled, and the unit tests have not yet been run**. The rules algorithm was checked with a
-> line-for-line Python port against standard perft counts, but that is not a substitute for running the Kotlin tests.
-> Run the build below (or push to GitHub and let the included workflow do it) and fix anything the compiler reports.
+> **Build status:** verified on GitHub Actions on 2026-12-15. The Kotlin chess-core unit tests passed and
+> `:app:assembleDebug` completed successfully. A debug APK was uploaded as the
+> `ChessMaster-debug-apk` workflow artifact. This verifies compilation and packaging; installation and gameplay
+> still need to be checked on a physical Android device.
 
 ## Features
 
