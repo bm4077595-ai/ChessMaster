@@ -279,6 +279,9 @@ private fun SettingsPage(viewModel: GameViewModel, onBack: () -> Unit) {
                 SettingSwitch("Vibration", "A short haptic tick after each move", settings.vibrationEnabled) { enabled ->
                     viewModel.updateSettings { current -> current.copy(vibrationEnabled = enabled) }
                 }
+                SettingSwitch("Background music", "A quiet original ambient loop", settings.backgroundMusicEnabled) { enabled ->
+                    viewModel.updateSettings { current -> current.copy(backgroundMusicEnabled = enabled) }
+                }
                 SettingSwitch("Auto-rotate board", "Turn the board toward the player to move", settings.autoFlip) { enabled ->
                     viewModel.updateSettings { current -> current.copy(autoFlip = enabled) }
                 }
