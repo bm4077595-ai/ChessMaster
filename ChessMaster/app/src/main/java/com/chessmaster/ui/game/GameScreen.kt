@@ -65,7 +65,7 @@ import com.chessmaster.ui.theme.ThemeMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GameScreen(viewModel: GameViewModel = viewModel()) {
+fun GameScreen(viewModel: GameViewModel = viewModel(), onBack: () -> Unit = {}) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
     var showSettings by rememberSaveable { mutableStateOf(false) }
     val game = ui.game
@@ -75,6 +75,7 @@ fun GameScreen(viewModel: GameViewModel = viewModel()) {
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("ChessMaster", fontWeight = FontWeight.Bold) },
+                navigationIcon = { TextButton(onClick = onBack) { Text("‹ Home") } },
                 actions = { TextButton(onClick = { showSettings = true }) { Text("Settings") } },
             )
         },
