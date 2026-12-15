@@ -319,7 +319,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 val lastMove = game.lastMove
                 _state.update { current ->
-                    if (current.gameId == snapshot.gameId && current.game.moves.size == game.moves.size) {
+                    if (current.gameId == snapshot.gameId && current.game.moves.joinToString("|") { it.move.uci } == lineSignature) {
                         current.copy(
                             moveQualitiesByPly = qualities,
                             moveQualities = if (lastMove != null) mapOf(lastMove.to to qualities.last()) else emptyMap(),
