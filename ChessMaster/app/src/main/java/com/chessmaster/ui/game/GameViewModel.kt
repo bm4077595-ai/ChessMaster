@@ -59,6 +59,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val workScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val moveTone = ToneGenerator(AudioManager.STREAM_MUSIC, 35)
     private val stockfish = StockfishEngine(application)
+    private val ambientMusic = AmbientMusicPlayer()
     private val _state = MutableStateFlow(
         GameUiState(
             game = restored.game,
@@ -73,7 +74,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     )
     val state: StateFlow<GameUiState> = _state.asStateFlow()
 
-    init { maybePlayAi() }
+    init {\n        ambientMusic.setEnabled(_state.value.settings.backgroundMusicEnabled)\n        maybePlayAi()\n    }
 
     fun startNewGame(againstAi: Boolean, difficulty: Int = 900) {
         _state.update {
@@ -472,7 +473,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun updateSettings(transform: (Settings) -> Settings) {
         _state.update { s ->
             val updated = transform(s.settings)
-            settingsStore.save(updated)
+            settingsStore.save(updated)\n            ambientMusic.setEnabled(updated.backgroundMusicEnabled)
             val flipped = if (updated.autoFlip && !s.settings.autoFlip) {
                 s.game.position.turn == Color.BLACK
             } else s.flipped
@@ -482,7 +483,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         workScope.cancel()
-        moveTone.release()
+        moveTone.release()\n        ambientMusic.release()
         stockfish.close()
         super.onCleared()
     }
