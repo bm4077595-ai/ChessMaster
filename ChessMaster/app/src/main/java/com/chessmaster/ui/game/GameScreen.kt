@@ -336,7 +336,7 @@ private fun MoveHistory(moves: List<PlayedMove>, qualities: List<MoveQuality>) {
 private fun QualityTag(quality: MoveQuality) {
     Surface(color = quality.tint.copy(alpha = 0.18f), shape = RoundedCornerShape(5.dp)) {
         Text(
-            quality.shortLabel,
+            "${quality.symbol} ${quality.shortLabel}",
             color = quality.tint,
             fontSize = 8.sp,
             fontWeight = FontWeight.ExtraBold,
