@@ -74,6 +74,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.update {
             it.copy(
                 game = ChessGame.newGame(),
+                reviewPly = null,
                 selected = null,
                 selectedMoves = emptyList(),
                 pendingPromotion = emptyList(),
@@ -264,6 +265,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             ) previous = previous.undo()
             s.copy(
                 game = previous,
+                reviewPly = null,
                 selected = null,
                 selectedMoves = emptyList(),
                 pendingPromotion = emptyList(),
