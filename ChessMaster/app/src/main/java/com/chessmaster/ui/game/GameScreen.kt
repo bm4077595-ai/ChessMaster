@@ -285,7 +285,7 @@ private fun resultDetail(r: GameResult) = when (r.reason) {
 }
 
 @Composable
-private fun MoveHistory(moves: List<PlayedMove>, qualities: List<MoveQuality>) {
+private fun MoveHistory(moves: List<PlayedMove>, qualities: List<MoveQuality?>) {
     val rows = (moves.size + 1) / 2
     val listState = rememberLazyListState()
     LaunchedEffect(moves.size) {
@@ -352,7 +352,7 @@ private fun AnalysisPanel(ui: GameUiState, vm: GameViewModel) {
             Button(
                 onClick = vm::analyzeGame,
                 enabled = ui.game.moves.isNotEmpty() && !ui.isAnalyzing && !ui.isAiThinking,
-            ) { Text(if (ui.moveQualitiesByPly.isEmpty()) "Analyze moves" else "Analyze again") }
+            ) { Text(if (ui.moveQualitiesByPly.isEmpty()) "Full game review" else "Review all moves") }
             if (ui.isAnalyzing) Text("Stockfish: ${ui.analysisProgress}%", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
             else if (ui.moveQualitiesByPly.isNotEmpty()) Text("Engine review complete", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
         }
