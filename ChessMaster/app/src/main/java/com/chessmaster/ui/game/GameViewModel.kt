@@ -1,6 +1,8 @@
 package com.chessmaster.ui.game
 
 import android.app.Application
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.lifecycle.AndroidViewModel
 import com.chessmaster.core.ChessGame
 import com.chessmaster.core.ClaimableDraw
@@ -28,6 +30,7 @@ data class GameUiState(
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val store = SettingsStore(application)
+    private val moveTone = ToneGenerator(AudioManager.STREAM_MUSIC, 35)
     private val _state = MutableStateFlow(GameUiState(settings = store.load()))
     val state: StateFlow<GameUiState> = _state.asStateFlow()
 
@@ -65,6 +68,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun commit(move: Move) {
+        if (_state.value.settings.soundEnabled) moveTone.startTone(ToneGenerator.TONE_PROP_BEEP, 75)
         _state.update { s ->
             val next = s.game.play(move)
             s.copy(
@@ -156,6 +160,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             if (claim !in s.game.claimableDraws()) return@update s.copy(dialog = null)
             s.copy(game = s.game.claimDraw(claim), selected = null, selectedMoves = emptyList(), dialog = null)
         }
+    }
+
+    override fun onCleared() {
+        moveTone.release()
+        super.onCleared()
     }
 
     fun updateSettings(transform: (Settings) -> Settings) {
