@@ -281,6 +281,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val snapshot = _state.value
         if (snapshot.game.moves.isEmpty() || snapshot.isAnalyzing || snapshot.isAiThinking) return
         val game = snapshot.game
+        val lineSignature = game.moves.joinToString("|") { it.move.uci }
         _state.update { it.copy(isAnalyzing = true, analysisProgress = 0, analysisError = null, moveQualities = emptyMap(), moveQualitiesByPly = emptyList()) }
         workScope.launch {
             try {
@@ -311,7 +312,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     qualities.add(quality)
                     _state.update { current ->
-                        if (current.gameId == snapshot.gameId && current.game.moves.size == game.moves.size) {
+                        if (current.gameId == snapshot.gameId && current.game.moves.joinToString("|") { it.move.uci } == lineSignature) {
                             current.copy(analysisProgress = ((index + 1) * 100) / game.moves.size)
                         } else current
                     }
@@ -326,14 +327,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                             analysisProgress = 100,
                             analysisError = null,
                         )
-                    } else current.copy(isAnalyzing = false)
+                    } else current
                 }
             } catch (error: Throwable) {
                 _state.update { current ->
-                    current.copy(
-                        isAnalyzing = false,
-                        analysisError = error.message ?: "Stockfish analysis failed on this device.",
-                    )
+                    if (current.gameId == snapshot.gameId && current.game.moves.joinToString("|") { it.move.uci } == lineSignature) {
+                        current.copy(isAnalyzing = false, analysisError = error.message ?: "Stockfish analysis failed on this device.")
+                    } else current
                 }
             }
         }
