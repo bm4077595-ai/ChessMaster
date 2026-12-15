@@ -9,10 +9,19 @@ import com.chessmaster.core.ClaimableDraw
 import com.chessmaster.core.Color
 import com.chessmaster.core.Move
 import com.chessmaster.core.PieceType
+import com.chessmaster.core.Fen
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import java.util.UUID
 
 enum class GameDialog { RESTART, RESIGN, DRAW }
 
@@ -20,44 +29,75 @@ data class GameUiState(
     val game: ChessGame = ChessGame.newGame(),
     val selected: Int? = null,
     val selectedMoves: List<Move> = emptyList(),
-    /** True when Black is shown at the bottom of the board. */
     val flipped: Boolean = false,
-    /** Non-empty while the player must choose a promotion piece; all entries share from/to. */
     val pendingPromotion: List<Move> = emptyList(),
     val dialog: GameDialog? = null,
     val settings: Settings = Settings(),
-    /** Square-indexed labels populated only after real engine analysis. */
     val moveQualities: Map<Int, MoveQuality> = emptyMap(),
+    val playAgainstAi: Boolean = false,
+    val aiDifficulty: Int = 2,
+    val isAiThinking: Boolean = false,
+    val gameId: String = "",
+    val stats: GameStats = GameStats(),
 )
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
-    private val store = SettingsStore(application)
+    private val settingsStore = SettingsStore(application)
+    private val gameStore = GameStore(application)
+    private val restored = gameStore.restore()
+    private val workScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val moveTone = ToneGenerator(AudioManager.STREAM_MUSIC, 35)
-    private val _state = MutableStateFlow(GameUiState(settings = store.load()))
+    private val _state = MutableStateFlow(
+        GameUiState(
+            game = restored.game,
+            settings = settingsStore.load(),
+            playAgainstAi = restored.againstAi,
+            aiDifficulty = restored.difficulty,
+            gameId = restored.gameId,
+            stats = restored.stats,
+            flipped = settingsStore.load().autoFlip && restored.game.position.turn == Color.BLACK,
+        )
+    )
     val state: StateFlow<GameUiState> = _state.asStateFlow()
+
+    init { maybePlayAi() }
+
+    fun startNewGame(againstAi: Boolean, difficulty: Int = 2) {
+        _state.update {
+            it.copy(
+                game = ChessGame.newGame(),
+                selected = null,
+                selectedMoves = emptyList(),
+                pendingPromotion = emptyList(),
+                dialog = null,
+                moveQualities = emptyMap(),
+                playAgainstAi = againstAi,
+                aiDifficulty = difficulty.coerceIn(1, 3),
+                isAiThinking = false,
+                gameId = UUID.randomUUID().toString(),
+                flipped = false,
+            )
+        }
+        persist()
+    }
 
     fun onSquareTapped(square: Int) {
         val s = _state.value
         val game = s.game
-        if (game.isOver || s.pendingPromotion.isNotEmpty()) return
+        if (game.isOver || s.isAiThinking || s.pendingPromotion.isNotEmpty()) return
+        if (s.playAgainstAi && game.position.turn == Color.BLACK) return
 
         val chosen = s.selectedMoves.filter { it.to == square }
         if (s.selected != null && chosen.isNotEmpty()) {
-            if (chosen.size > 1) {
-                _state.update { it.copy(pendingPromotion = chosen) }
-            } else {
-                commit(chosen.first())
-            }
+            if (chosen.size > 1) _state.update { it.copy(pendingPromotion = chosen) }
+            else commit(chosen.first())
             return
         }
-
         val piece = game.position.board[square]
         if (piece != null && piece.color == game.position.turn && square != s.selected) {
             val moves = game.legalMoves().filter { it.from == square }
             _state.update { it.copy(selected = square, selectedMoves = moves) }
-        } else {
-            clearSelection()
-        }
+        } else clearSelection()
     }
 
     fun onPromotionChosen(type: PieceType) {
@@ -65,9 +105,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         commit(move)
     }
 
-    fun onPromotionCancelled() {
-        _state.update { it.copy(pendingPromotion = emptyList()) }
-    }
+    fun onPromotionCancelled() { _state.update { it.copy(pendingPromotion = emptyList()) } }
 
     private fun commit(move: Move) {
         if (_state.value.settings.soundEnabled) moveTone.startTone(ToneGenerator.TONE_PROP_BEEP, 75)
@@ -79,9 +117,45 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 selectedMoves = emptyList(),
                 pendingPromotion = emptyList(),
                 moveQualities = emptyMap(),
+                isAiThinking = false,
                 flipped = if (s.settings.autoFlip) next.position.turn == Color.BLACK else s.flipped,
             )
         }
+        persist()
+        maybePlayAi()
+    }
+
+    private fun maybePlayAi() {
+        val snapshot = _state.value
+        if (!snapshot.playAgainstAi || snapshot.game.isOver ||
+            snapshot.game.position.turn != Color.BLACK || snapshot.isAiThinking
+        ) return
+
+        val expectedFen = Fen.toFen(snapshot.game.position)
+        val expectedMoveCount = snapshot.game.moves.size
+        _state.update { it.copy(isAiThinking = true, selected = null, selectedMoves = emptyList()) }
+        workScope.launch {
+            delay(220)
+            val move = withContext(Dispatchers.Default) {
+                LocalChessAi.chooseMove(snapshot.game, snapshot.aiDifficulty)
+            }
+            val current = _state.value
+            if (current.playAgainstAi && current.isAiThinking &&
+                current.game.moves.size == expectedMoveCount &&
+                Fen.toFen(current.game.position) == expectedFen && move != null
+            ) {
+                _state.update { it.copy(isAiThinking = false) }
+                commit(move)
+            } else {
+                _state.update { it.copy(isAiThinking = false) }
+            }
+        }
+    }
+
+    private fun persist() {
+        val s = _state.value
+        val stats = gameStore.save(s.game, s.playAgainstAi, s.aiDifficulty, s.gameId)
+        _state.update { it.copy(stats = stats) }
     }
 
     private fun clearSelection() {
@@ -91,20 +165,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun onUndo() {
         _state.update { s ->
             if (!s.game.canUndo) return@update s
-            val prev = s.game.undo()
+            var previous = s.game.undo()
+            if (s.playAgainstAi && s.game.position.turn == Color.WHITE &&
+                s.game.moves.size >= 2 && !s.game.isOver
+            ) previous = previous.undo()
             s.copy(
-                game = prev,
+                game = previous,
                 selected = null,
                 selectedMoves = emptyList(),
                 pendingPromotion = emptyList(),
-                flipped = if (s.settings.autoFlip) prev.position.turn == Color.BLACK else s.flipped,
+                moveQualities = emptyMap(),
+                isAiThinking = false,
+                flipped = if (s.settings.autoFlip) previous.position.turn == Color.BLACK else s.flipped,
             )
         }
+        persist()
+        maybePlayAi()
     }
 
-    fun onFlip() {
-        _state.update { it.copy(flipped = !it.flipped) }
-    }
+    fun onFlip() { _state.update { it.copy(flipped = !it.flipped) } }
 
     fun onRestartRequested() {
         val s = _state.value
@@ -112,7 +191,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onResignRequested() = showDialog(GameDialog.RESIGN)
-
     fun onDrawRequested() = showDialog(GameDialog.DRAW)
 
     private fun showDialog(dialog: GameDialog) {
@@ -120,10 +198,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { it.copy(dialog = dialog) }
     }
 
-    fun dismissDialog() {
-        _state.update { it.copy(dialog = null) }
-    }
-
+    fun dismissDialog() { _state.update { it.copy(dialog = null) } }
     fun confirmRestart() = resetGame()
 
     private fun resetGame() {
@@ -135,9 +210,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 pendingPromotion = emptyList(),
                 dialog = null,
                 moveQualities = emptyMap(),
+                isAiThinking = false,
+                gameId = UUID.randomUUID().toString(),
                 flipped = false,
             )
         }
+        persist()
+        maybePlayAi()
     }
 
     fun confirmResign() {
@@ -148,27 +227,26 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 selected = null,
                 selectedMoves = emptyList(),
                 dialog = null,
+                isAiThinking = false,
             )
         }
+        persist()
     }
 
     fun confirmDrawByAgreement() {
         _state.update { s ->
             if (s.game.isOver) return@update s.copy(dialog = null)
-            s.copy(game = s.game.agreeDraw(), selected = null, selectedMoves = emptyList(), dialog = null)
+            s.copy(game = s.game.agreeDraw(), selected = null, selectedMoves = emptyList(), dialog = null, isAiThinking = false)
         }
+        persist()
     }
 
     fun claimDraw(claim: ClaimableDraw) {
         _state.update { s ->
             if (claim !in s.game.claimableDraws()) return@update s.copy(dialog = null)
-            s.copy(game = s.game.claimDraw(claim), selected = null, selectedMoves = emptyList(), dialog = null)
+            s.copy(game = s.game.claimDraw(claim), selected = null, selectedMoves = emptyList(), dialog = null, isAiThinking = false)
         }
-    }
-
-    override fun onCleared() {
-        moveTone.release()
-        super.onCleared()
+        persist()
     }
 
     fun setMoveQuality(square: Int, quality: MoveQuality?) {
@@ -184,13 +262,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun updateSettings(transform: (Settings) -> Settings) {
         _state.update { s ->
             val updated = transform(s.settings)
-            store.save(updated)
+            settingsStore.save(updated)
             val flipped = if (updated.autoFlip && !s.settings.autoFlip) {
                 s.game.position.turn == Color.BLACK
-            } else {
-                s.flipped
-            }
+            } else s.flipped
             s.copy(settings = updated, flipped = flipped)
         }
+    }
+
+    override fun onCleared() {
+        workScope.cancel()
+        moveTone.release()
+        super.onCleared()
     }
 }
