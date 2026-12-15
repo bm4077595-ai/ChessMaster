@@ -188,10 +188,10 @@ private fun SettingsPage(viewModel: GameViewModel, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             SettingsGroup("PREFERENCES") {
                 SettingSwitch("Sound effects", "Play a subtle sound after each move", settings.soundEnabled) {
-                    viewModel.updateSettings { it.copy(soundEnabled = it) }
+                    viewModel.updateSettings { settings -> settings.copy(soundEnabled = enabled) }
                 }
                 SettingSwitch("Auto-rotate board", "Turn the board toward the player to move", settings.autoFlip) {
-                    viewModel.updateSettings { it.copy(autoFlip = it) }
+                    viewModel.updateSettings { settings -> settings.copy(autoFlip = enabled) }
                 }
             }
             SettingsGroup("APP APPEARANCE") {
