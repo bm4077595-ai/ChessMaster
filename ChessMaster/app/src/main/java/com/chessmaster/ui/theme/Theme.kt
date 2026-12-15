@@ -14,7 +14,7 @@ enum class ThemeMode(val label: String) {
 /** Board colour sets. Light palettes are bright; the dark palettes suit dim rooms and OLED screens. */
 enum class BoardPalette(val label: String, val light: Color, val dark: Color, val isDark: Boolean) {
     WALNUT("Walnut", Color(0xFFE7DCC8), Color(0xFF806047), false),
-    EMERALD("Emerald", Color(0xFF183D31), Color(0xFF071C16), true),
+    EMERALD("Emerald", Color(0xFF17442C), Color(0xFF06110B), true),
     ICE("Ice", Color(0xFFDDE8E4), Color(0xFF6F9588), false),
     MIDNIGHT("Midnight", Color(0xFF68766F), Color(0xFF25332D), true),
     CHARCOAL("Charcoal", Color(0xFF555B58), Color(0xFF202523), true),
