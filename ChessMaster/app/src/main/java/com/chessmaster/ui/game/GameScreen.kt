@@ -29,6 +29,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -110,7 +111,8 @@ fun GameScreen(viewModel: GameViewModel = viewModel(), onBack: () -> Unit = {}) 
                     ) {
                         PlayerBar(game, topColor)
                         StatusPanel(game, viewModel::onRestartRequested, ui.isAiThinking)
-                        MoveHistory(game.moves)
+                        MoveHistory(game.moves, ui.moveQualitiesByPly)
+                        AnalysisPanel(ui, viewModel)
                         PlayerBar(game, bottomColor)
                         ActionRow(ui, viewModel)
                     }
@@ -124,7 +126,8 @@ fun GameScreen(viewModel: GameViewModel = viewModel(), onBack: () -> Unit = {}) 
                     board(Modifier.fillMaxWidth())
                     PlayerBar(game, bottomColor)
                     StatusPanel(game, viewModel::onRestartRequested, ui.isAiThinking)
-                    MoveHistory(game.moves)
+                    MoveHistory(game.moves, ui.moveQualitiesByPly)
+                        AnalysisPanel(ui, viewModel)
                     ActionRow(ui, viewModel)
                     Spacer(Modifier.size(8.dp))
                 }
@@ -282,7 +285,7 @@ private fun resultDetail(r: GameResult) = when (r.reason) {
 }
 
 @Composable
-private fun MoveHistory(moves: List<PlayedMove>) {
+private fun MoveHistory(moves: List<PlayedMove>, qualities: List<MoveQuality>) {
     val rows = (moves.size + 1) / 2
     val listState = rememberLazyListState()
     LaunchedEffect(moves.size) {
@@ -310,18 +313,54 @@ private fun MoveHistory(moves: List<PlayedMove>) {
                     val white = moves[row * 2].san
                     val black = moves.getOrNull(row * 2 + 1)?.san
                     val isLastRow = row == rows - 1
-                    Text(
-                        text = buildString {
-                            append(row + 1).append(". ").append(white)
-                            if (black != null) append("  ").append(black)
-                        },
-                        fontWeight = if (isLastRow) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isLastRow) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        fontSize = 15.sp,
-                        maxLines = 1,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "${row + 1}.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 12.sp,
+                        )
+                        Text(white, fontWeight = if (isLastRow) FontWeight.Bold else FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+                        qualities.getOrNull(row * 2)?.let { QualityTag(it) }
+                        if (black != null) {
+                            Text(black, fontWeight = if (isLastRow) FontWeight.Bold else FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+                            qualities.getOrNull(row * 2 + 1)?.let { QualityTag(it) }
+                        }
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun QualityTag(quality: MoveQuality) {
+    Surface(color = quality.tint.copy(alpha = 0.18f), shape = RoundedCornerShape(5.dp)) {
+        Text(
+            quality.shortLabel,
+            color = quality.tint,
+            fontSize = 8.sp,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun AnalysisPanel(ui: GameUiState, vm: GameViewModel) {
+    Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = vm::analyzeGame,
+                enabled = ui.game.moves.isNotEmpty() && !ui.isAnalyzing && !ui.isAiThinking,
+            ) { Text(if (ui.moveQualitiesByPly.isEmpty()) "Analyze moves" else "Analyze again") }
+            if (ui.isAnalyzing) Text("Stockfish: ${ui.analysisProgress}%", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp)
+            else if (ui.moveQualitiesByPly.isNotEmpty()) Text("Engine review complete", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp)
+        }
+        if (ui.isAnalyzing) {
+            LinearProgressIndicator(progress = ui.analysisProgress / 100f, modifier = Modifier.fillMaxWidth())
+        }
+        if (ui.analysisError != null) {
+            Text(ui.analysisError, color = MaterialTheme.colorScheme.error, fontSize = 11.sp)
         }
     }
 }
