@@ -3,6 +3,9 @@ package com.chessmaster.ui.game
 import android.app.Application
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.os.Build
+import android.os.VibrationEffect
+import android.os.Vibrator
 import androidx.lifecycle.AndroidViewModel
 import com.chessmaster.core.ChessGame
 import com.chessmaster.core.ClaimableDraw
@@ -46,6 +49,7 @@ data class GameUiState(
     val isAiThinking: Boolean = false,
     val gameId: String = "",
     val stats: GameStats = GameStats(),
+    val history: List<ArchivedGame> = emptyList(),
 )
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
@@ -55,6 +59,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val workScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val moveTone = ToneGenerator(AudioManager.STREAM_MUSIC, 35)
     private val stockfish = StockfishEngine(application)
+    private val ambientMusic = AmbientMusicPlayer()
     private val _state = MutableStateFlow(
         GameUiState(
             game = restored.game,
@@ -63,12 +68,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             aiDifficulty = restored.difficulty,
             gameId = restored.gameId,
             stats = restored.stats,
+            history = gameStore.history(),
             flipped = settingsStore.load().autoFlip && restored.game.position.turn == Color.BLACK,
         )
     )
     val state: StateFlow<GameUiState> = _state.asStateFlow()
 
-    init { maybePlayAi() }
+    init {
+        ambientMusic.setEnabled(_state.value.settings.backgroundMusicEnabled)
+        maybePlayAi()
+    }
 
     fun startNewGame(againstAi: Boolean, difficulty: Int = 900) {
         _state.update {
@@ -135,7 +144,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun onPromotionCancelled() { _state.update { it.copy(pendingPromotion = emptyList()) } }
 
     private fun commit(move: Move) {
-        if (_state.value.settings.soundEnabled) moveTone.startTone(ToneGenerator.TONE_PROP_BEEP, 75)
+        val settings = _state.value.settings
+        if (settings.soundEnabled) moveTone.startTone(ToneGenerator.TONE_PROP_BEEP, 75)
+        if (settings.vibrationEnabled) {
+            val vibrator = getApplication<Application>().getSystemService(android.content.Context.VIBRATOR_SERVICE) as? Vibrator
+            if (vibrator?.hasVibrator() == true) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) vibrator.vibrate(VibrationEffect.createOneShot(24, 45))
+                else vibrator.vibrate(24)
+            }
+        }
         _state.update { s ->
             val next = s.game.play(move)
             s.copy(
@@ -247,7 +264,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun persist() {
         val s = _state.value
         val stats = gameStore.save(s.game, s.playAgainstAi, s.aiDifficulty, s.gameId)
-        _state.update { it.copy(stats = stats) }
+        _state.update { it.copy(stats = stats, history = gameStore.history()) }
     }
 
     private fun clearSelection() {
@@ -460,6 +477,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { s ->
             val updated = transform(s.settings)
             settingsStore.save(updated)
+            ambientMusic.setEnabled(updated.backgroundMusicEnabled)
             val flipped = if (updated.autoFlip && !s.settings.autoFlip) {
                 s.game.position.turn == Color.BLACK
             } else s.flipped
@@ -470,6 +488,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         workScope.cancel()
         moveTone.release()
+        ambientMusic.release()
         stockfish.close()
         super.onCleared()
     }
