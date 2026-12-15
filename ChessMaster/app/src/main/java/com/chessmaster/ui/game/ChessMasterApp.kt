@@ -28,13 +28,13 @@ import com.chessmaster.ui.theme.BoardPalette
 import com.chessmaster.ui.theme.ThemeMode
 import kotlinx.coroutines.delay
 
-private val Night = Color(0xFF10182B)
-private val Panel = Color(0xFF1B2943)
-private val Cyan = Color(0xFF39D6C5)
-private val Coral = Color(0xFFFF786B)
-private val Violet = Color(0xFF9A83FF)
-private val Sun = Color(0xFFFFC857)
-private val Soft = Color(0xFFB7C4D9)
+private val Night = Color(0xFF050907)
+private val Panel = Color(0xFF101A14)
+private val Cyan = Color(0xFF39D98A)
+private val Coral = Color(0xFF9DD9B2)
+private val Violet = Color(0xFF5C9C78)
+private val Sun = Color(0xFFB8E6C5)
+private val Soft = Color(0xFFA8B9AD)
 
 @Composable
 fun ChessMasterApp(viewModel: GameViewModel) {
@@ -86,22 +86,22 @@ private fun CrownfallIntro() {
     }
     Box(
         Modifier.fillMaxSize().background(
-            Brush.linearGradient(listOf(Color(0xFF172C52), Color(0xFF4C3D91), Color(0xFF087F83), Color(0xFFFF826D)))
+            Brush.radialGradient(listOf(Color(0xFF164A2D), Color(0xFF07150D), Night))
         ),
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.height(190.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text("♛", modifier = Modifier.offset(y = queenY).scale(queenScale), color = Color(0xFFFFE7A6), fontSize = 112.sp)
-                Text("👑", modifier = Modifier.offset(x = 47.dp, y = crownY.value.dp).graphicsLayer(rotationZ = crownRotation.value).scale(0.9f), fontSize = 35.sp)
+                Text("♛", modifier = Modifier.offset(y = queenY).scale(queenScale), color = Color(0xFF4BE08F), fontSize = 112.sp)
+                Text("♜", modifier = Modifier.offset(x = 47.dp, y = crownY.value.dp).graphicsLayer(rotationZ = crownRotation.value).scale(0.9f), color = Color(0xFFB8E6C5), fontSize = 35.sp)
                 Text("✦", modifier = Modifier.offset(x = (-86).dp, y = (-28).dp), color = Cyan, fontSize = 26.sp)
-                Text("✧", modifier = Modifier.offset(x = 92.dp, y = 22.dp), color = Sun, fontSize = 30.sp)
+                Text("♜", modifier = Modifier.offset(x = 92.dp, y = 22.dp), color = Sun, fontSize = 30.sp)
             }
             Spacer(Modifier.height(10.dp))
-            Text("CROWNFALL", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Black, letterSpacing = 5.sp)
-            Text("THINK BEYOND THE BOARD", color = Color(0xFFE4F4F5), fontSize = 10.sp, letterSpacing = 3.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) { Text("CROWNFA", color = Color.White, fontSize = 31.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp); Text("♜♜", color = Color(0xFF39D98A), fontSize = 29.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp) }
+            Text("THINK BEYOND THE BOARD", color = Color(0xFFA8B9AD), fontSize = 10.sp, letterSpacing = 3.sp)
         }
-        Text("♟   ♞   ♝   ♜", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 38.dp), color = Color.White.copy(alpha = 0.55f), fontSize = 24.sp, letterSpacing = 8.sp)
+        Text("♟   ♞   ♝   ♜", modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 38.dp), color = Color(0xFF39D98A).copy(alpha = 0.55f), fontSize = 24.sp, letterSpacing = 8.sp)
     }
 }
 
@@ -134,11 +134,12 @@ private fun HomePage(
         ) {
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(48.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Cyan, Violet, Coral))), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(Brush.linearGradient(listOf(Color(0xFF39D98A), Color(0xFF0D6B3A)))), contentAlignment = Alignment.Center) {
                     Text("♛", color = Night, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                 }
                 Column(Modifier.padding(start = 12.dp)) {
-                    Text("CROWNFALL", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 2.sp)
+                    Text("CROWN", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                    Text("FALL", color = Cyan, fontSize = 17.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
                     Text("Your chess journey", color = Soft, fontSize = 11.sp)
                 }
                 Spacer(Modifier.weight(1f))
@@ -399,30 +400,31 @@ private fun PuzzlePage(viewModel: GameViewModel, training: Boolean, onBack: () -
 
 @Composable
 private fun GameModePage(onBack: () -> Unit, onStart: (Boolean, Int) -> Unit) {
-    var difficulty by rememberSaveable { mutableStateOf(2) }
+    var elo by rememberSaveable { mutableStateOf(900f) }
     Scaffold(containerColor = Night) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(22.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("♛", color = Sun, fontSize = 62.sp)
+        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 22.dp, vertical = 18.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("♛", color = Cyan, fontSize = 62.sp)
             Text("Choose your match", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Pick how you want to play.", color = Soft, fontSize = 12.sp)
+            Text("A real strength scale. No fake Easy / Hard labels.", color = Soft, fontSize = 12.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(24.dp))
-            Card(modifier = Modifier.fillMaxWidth().clickable { onStart(false, difficulty) }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.padding(18.dp)) {
-                    Text("♟  LOCAL TWO PLAYERS", color = Cyan, fontWeight = FontWeight.Bold)
-                    Text("Play together on the same device.", color = Soft, fontSize = 12.sp)
-                }
+            Card(modifier = Modifier.fillMaxWidth().clickable { onStart(false, 900) }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(18.dp)) { Text("♟  LOCAL TWO PLAYERS", color = Cyan, fontWeight = FontWeight.Bold); Text("Play together on the same device.", color = Soft, fontSize = 12.sp) }
             }
             Spacer(Modifier.height(12.dp))
             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("⚔  PLAY AGAINST CROWNFALL", color = Coral, fontWeight = FontWeight.Bold)
-                    Text("Offline computer opponent. Choose its strength:", color = Soft, fontSize = 12.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        listOf(1 to "Easy", 2 to "Medium", 3 to "Hard").forEach { (level, label) ->
-                            FilterChip(selected = difficulty == level, onClick = { difficulty = level }, label = { Text(label) })
-                        }
+                    Text("⚔  PLAY AGAINST CROWNFALL", color = Cyan, fontWeight = FontWeight.Bold)
+                    Text("Choose the opponent approximate playing strength.", color = Soft, fontSize = 12.sp)
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(elo.toInt().toString(), color = Color.White, fontSize = 34.sp, fontWeight = FontWeight.Black)
+                        Text(" ELO", color = Cyan, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 5.dp))
+                        Spacer(Modifier.weight(1f))
+                        Text(when { elo < 500 -> "Beginner"; elo < 1000 -> "Casual"; elo < 1600 -> "Club"; elo < 2200 -> "Expert"; else -> "Master" }, color = Soft, fontSize = 12.sp)
                     }
-                    Button(onClick = { onStart(true, difficulty) }, modifier = Modifier.fillMaxWidth()) { Text("Start vs computer") }
+                    Slider(value = elo, onValueChange = { elo = it }, valueRange = 100f..2500f, steps = 23, colors = SliderDefaults.colors(thumbColor = Cyan, activeTrackColor = Cyan, inactiveTrackColor = Color(0xFF294334)))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { Text("100", color = Soft, fontSize = 10.sp); Text("2500", color = Soft, fontSize = 10.sp) }
+                    Text("Higher rating means stronger play and fewer deliberate mistakes. Actual strength depends on the device and engine.", color = Soft, fontSize = 11.sp)
+                    Button(onClick = { onStart(true, elo.toInt()) }, modifier = Modifier.fillMaxWidth()) { Text("Start vs " + elo.toInt() + " ELO") }
                 }
             }
             Spacer(Modifier.height(18.dp))
