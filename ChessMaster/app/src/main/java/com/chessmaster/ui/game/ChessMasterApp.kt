@@ -47,10 +47,13 @@ fun ChessMasterApp(viewModel: GameViewModel) {
         when (page) {
             "game" -> GameScreen(viewModel = viewModel, onBack = { page = "home" })
             "settings" -> SettingsPage(viewModel) { page = "home" }
-            "daily", "training", "stats" -> FeaturePage(page) { page = "home" }
+            "mode" -> GameModePage(onBack = { page = "home" }) { againstAi, difficulty -> viewModel.startNewGame(againstAi, difficulty); page = "game" }
+            "daily" -> PuzzlePage(viewModel, training = false) { page = "home" }
+            "training" -> PuzzlePage(viewModel, training = true) { page = "home" }
+            "stats" -> FeaturePage(page, viewModel) { page = "home" }
             else -> HomePage(
                 viewModel = viewModel,
-                onPlay = { page = "game" },
+                onPlay = { page = "mode" },
                 onSettings = { page = "settings" },
                 onDaily = { page = "daily" },
                 onTraining = { page = "training" },
@@ -274,6 +277,7 @@ private fun SettingsPage(viewModel: GameViewModel, onBack: () -> Unit) {
             SettingsGroup("ABOUT") {
                 Text("Crownfall • Offline chess", color = Color.White, fontWeight = FontWeight.SemiBold)
                 Text("A colorful chess space built for focused play.", color = Soft, fontSize = 12.sp)
+                Text("Analysis engine: Stockfish 19 • GPL-3.0-or-later • provided without warranty. Full license is included in the app; source: official-stockfish/Stockfish.", color = Soft, fontSize = 10.sp)
             }
         }
     }
@@ -300,13 +304,141 @@ private fun SettingSwitch(title: String, description: String, checked: Boolean, 
     }
 }
 
+private data class CrownPuzzle(val fen: String, val solution: String, val title: String, val hint: String)
+
+private val crownPuzzles = listOf(
+    CrownPuzzle("7k/8/5KQ1/8/8/8/8/8 w - - 0 1", "g6g7", "Queen's final touch", "Use the queen with the king protecting its landing square."),
+    CrownPuzzle("k7/8/1QK5/8/8/8/8/8 w - - 0 1", "b6b7", "Mirror mate", "The enemy king is trapped in the corner. Cover its last escape squares."),
+    CrownPuzzle("8/8/8/8/8/5KQ1/8/7k w - - 0 1", "g3g2", "A quiet corner", "Your king supports the queen's checking square."),
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FeaturePage(page: String, onBack: () -> Unit) {
+private fun PuzzlePage(viewModel: GameViewModel, training: Boolean, onBack: () -> Unit) {
+    val ui by viewModel.state.collectAsStateWithLifecycle()
+    val dayIndex = if (training) 1 else java.time.LocalDate.now().dayOfYear % crownPuzzles.size
+    var puzzleIndex by rememberSaveable(training) { mutableStateOf(dayIndex) }
+    val puzzle = crownPuzzles[puzzleIndex % crownPuzzles.size]
+    var game by remember(puzzleIndex) { mutableStateOf(com.chessmaster.core.ChessGame.fromFen(puzzle.fen)) }
+    var selected by remember(puzzleIndex) { mutableStateOf<Int?>(null) }
+    var targets by remember(puzzleIndex) { mutableStateOf(emptyList<com.chessmaster.core.Move>()) }
+    var solved by remember(puzzleIndex) { mutableStateOf(false) }
+    var showHint by remember(puzzleIndex) { mutableStateOf(false) }
+    var feedback by remember(puzzleIndex) { mutableStateOf("Find the checkmate in one move.") }
+
+    Scaffold(containerColor = Night, topBar = {
+        TopAppBar(
+            title = { Text(if (training) "Tactics training" else "Daily challenge", color = Color.White, fontWeight = FontWeight.Bold) },
+            navigationIcon = { TextButton(onClick = onBack) { Text("‹ Back", color = Cyan) } }
+        )
+    }) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(13.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (training) "PRACTICE" else "TODAY'S PUZZLE", color = Sun, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Spacer(Modifier.weight(1f))
+                Text("MATE IN 1", color = Coral, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(puzzle.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text("White to move · Find checkmate.", color = Soft, fontSize = 12.sp)
+            ChessBoard(
+                position = game.position,
+                flipped = false,
+                selected = selected,
+                targets = targets.map { it.to }.toSet(),
+                lastMoveSquares = game.lastMove?.let { setOf(it.from, it.to) } ?: emptySet(),
+                checkSquare = if (game.isCheck) game.position.kingSquare(game.position.turn) else null,
+                palette = ui.settings.palette,
+                enabled = !solved,
+                onSquareClick = { square ->
+                    if (!solved) {
+                        val chosen = targets.firstOrNull { it.to == square }
+                        if (selected != null && chosen != null) {
+                            if (chosen.uci == puzzle.solution) {
+                                game = game.play(chosen)
+                                solved = true
+                                feedback = "Correct! Checkmate. Puzzle solved."
+                            } else {
+                                selected = null
+                                targets = emptyList()
+                                feedback = "Not this move. Look for the king's escape squares."
+                            }
+                        } else {
+                            val piece = game.position.board[square]
+                            if (piece != null && piece.color == game.position.turn) {
+                                selected = square
+                                targets = game.legalMoves().filter { it.from == square }
+                                feedback = "Choose the checking destination."
+                            } else {
+                                selected = null
+                                targets = emptyList()
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Card(colors = CardDefaults.cardColors(containerColor = if (solved) Color(0xFF174B43) else Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(if (solved) "✦ SOLVED" else "YOUR TASK", color = if (solved) Cyan else Sun, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text(feedback, color = Color.White, fontSize = 13.sp)
+                    if (showHint && !solved) Text(puzzle.hint, color = Soft, fontSize = 12.sp)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                OutlinedButton(onClick = { showHint = true }, enabled = !solved, modifier = Modifier.weight(1f)) { Text("Hint") }
+                Button(onClick = {
+                    puzzleIndex = (puzzleIndex + 1) % crownPuzzles.size
+                }, modifier = Modifier.weight(1f)) { Text(if (solved) "Next puzzle" else "Skip") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GameModePage(onBack: () -> Unit, onStart: (Boolean, Int) -> Unit) {
+    var difficulty by rememberSaveable { mutableStateOf(2) }
+    Scaffold(containerColor = Night) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(22.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("♛", color = Sun, fontSize = 62.sp)
+            Text("Choose your match", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Pick how you want to play.", color = Soft, fontSize = 12.sp)
+            Spacer(Modifier.height(24.dp))
+            Card(modifier = Modifier.fillMaxWidth().clickable { onStart(false, difficulty) }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(18.dp)) {
+                    Text("♟  LOCAL TWO PLAYERS", color = Cyan, fontWeight = FontWeight.Bold)
+                    Text("Play together on the same device.", color = Soft, fontSize = 12.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("⚔  PLAY AGAINST CROWNFALL", color = Coral, fontWeight = FontWeight.Bold)
+                    Text("Offline computer opponent. Choose its strength:", color = Soft, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        listOf(1 to "Easy", 2 to "Medium", 3 to "Hard").forEach { (level, label) ->
+                            FilterChip(selected = difficulty == level, onClick = { difficulty = level }, label = { Text(label) })
+                        }
+                    }
+                    Button(onClick = { onStart(true, difficulty) }, modifier = Modifier.fillMaxWidth()) { Text("Start vs computer") }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            TextButton(onClick = onBack) { Text("Back", color = Cyan) }
+        }
+    }
+}
+
+@Composable
+private fun FeaturePage(page: String, viewModel: GameViewModel, onBack: () -> Unit) {
     val title = when (page) { "daily" -> "Daily puzzle"; "training" -> "Training"; else -> "Statistics" }
+    val stats = viewModel.state.collectAsStateWithLifecycle().value.stats
     val description = when (page) {
-        "daily" -> "Daily puzzles are not implemented yet. This section is reserved for the puzzle system."
-        "training" -> "Training lessons and tactical drills are not implemented yet."
-        else -> "Saved game history and long-term statistics are not implemented yet."
+        "daily" -> "Daily puzzles are still being built. Puzzle positions and answer checking are not included in this release."
+        "training" -> "Training lessons and tactical drills are still being built."
+        else -> "Your completed match record on this device."
     }
     Scaffold(containerColor = Night) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -314,6 +446,19 @@ private fun FeaturePage(page: String, onBack: () -> Unit) {
             Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))
             Text(description, color = Soft, textAlign = TextAlign.Center)
+            if (page == "stats") {
+                Spacer(Modifier.height(20.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MiniStat("PLAYED", stats.played.toString(), Cyan, Modifier.weight(1f))
+                    MiniStat("WINS", stats.wins.toString(), Sun, Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MiniStat("DRAWS", stats.draws.toString(), Violet, Modifier.weight(1f))
+                    MiniStat("LOSSES", stats.losses.toString(), Coral, Modifier.weight(1f))
+                }
+                Text("Wins, draws and losses count games against the offline opponent.", color = Soft, fontSize = 10.sp, textAlign = TextAlign.Center)
+            }
             Spacer(Modifier.height(24.dp))
             OutlinedButton(onClick = onBack) { Text("Back to home") }
         }
