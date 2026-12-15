@@ -184,7 +184,7 @@ private fun BoardSquare(
                 shape = RoundedCornerShape(4.dp),
             ) {
                 Text(
-                    text = quality.shortLabel,
+                    text = "${quality.symbol} ${quality.shortLabel}",
                     color = UiColor.White,
                     fontSize = 5.sp,
                     lineHeight = 6.sp,
