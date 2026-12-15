@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -88,7 +89,7 @@ private fun CrownfallIntro() {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.height(190.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text("♛", modifier = Modifier.offset(y = queenY).scale(queenScale), color = Color(0xFFFFE7A6), fontSize = 112.sp)
-                Text("👑", modifier = Modifier.offset(x = 47.dp, y = crownY.value.dp).scale(0.9f), fontSize = 35.sp)
+                Text("👑", modifier = Modifier.offset(x = 47.dp, y = crownY.value.dp).graphicsLayer(rotationZ = crownRotation.value).scale(0.9f), fontSize = 35.sp)
                 Text("✦", modifier = Modifier.offset(x = (-86).dp, y = (-28).dp), color = Cyan, fontSize = 26.sp)
                 Text("✧", modifier = Modifier.offset(x = 92.dp, y = 22.dp), color = Sun, fontSize = 30.sp)
             }
