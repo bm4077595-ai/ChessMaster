@@ -26,7 +26,7 @@ internal class AmbientMusicPlayer {
     @Synchronized
     fun release() {
         enabled = false
-        track?.runCatching { stop() }
+        runCatching { track?.stop() }
         track?.release()
         track = null
     }
