@@ -94,7 +94,7 @@ fun GameScreen(viewModel: GameViewModel = viewModel(), onBack: () -> Unit = {}) 
                     checkSquare = if (game.isCheck) game.position.kingSquare(turn) else null,
                     qualityBadges = ui.moveQualities,
                     palette = ui.settings.palette,
-                    enabled = !game.isOver && !ui.isAiThinking && !(ui.playAgainstAi && game.position.turn == Color.BLACK),
+                    enabled = !game.isOver && !ui.isAiThinking && !ui.isAnalyzing && !(ui.playAgainstAi && game.position.turn == Color.BLACK),
                     onSquareClick = viewModel::onSquareTapped,
                     modifier = modifier,
                 )
@@ -369,11 +369,11 @@ private fun AnalysisPanel(ui: GameUiState, vm: GameViewModel) {
 private fun ActionRow(ui: GameUiState, vm: GameViewModel) {
     val game = ui.game
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        ActionButton("Undo", game.canUndo && !ui.isAiThinking, vm::onUndo)
+        ActionButton("Undo", game.canUndo && !ui.isAiThinking && !ui.isAnalyzing, vm::onUndo)
         ActionButton("Flip", true, vm::onFlip)
-        ActionButton("Restart", true, vm::onRestartRequested)
-        ActionButton("Draw", !game.isOver, vm::onDrawRequested)
-        ActionButton("Resign", !game.isOver, vm::onResignRequested)
+        ActionButton("Restart", !ui.isAnalyzing, vm::onRestartRequested)
+        ActionButton("Draw", !game.isOver && !ui.isAnalyzing, vm::onDrawRequested)
+        ActionButton("Resign", !game.isOver && !ui.isAnalyzing, vm::onResignRequested)
     }
 }
 
