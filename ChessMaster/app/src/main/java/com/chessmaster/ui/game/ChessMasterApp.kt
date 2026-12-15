@@ -337,13 +337,44 @@ private val crownPuzzles = listOf(
     CrownPuzzle("k6q/8/8/8/8/8/8/K6R w - - 0 1", "h1h8", "Queen on the edge", "Your king is checked along the diagonal. Remove the queen.", "WIN THE QUEEN"),
 )
 
+private fun mirrorPuzzleFiles(puzzle: CrownPuzzle): CrownPuzzle {
+    val fields = puzzle.fen.split(" ")
+    val mirroredBoard = fields[0].split("/").joinToString("/") { rank ->
+        val cells = buildList<Char> {
+            rank.forEach { char ->
+                if (char.isDigit()) repeat(char.digitToInt()) { add('.') } else add(char)
+            }
+        }.reversed()
+        buildString {
+            var empty = 0
+            cells.forEach { cell ->
+                if (cell == '.') empty++ else {
+                    if (empty > 0) { append(empty); empty = 0 }
+                    append(cell)
+                }
+            }
+            if (empty > 0) append(empty)
+        }
+    }
+    val mirroredMove = puzzle.solution.mapIndexed { index, char ->
+        if (index == 0 || index == 2) ('h'.code - (char.code - 'a'.code)).toChar() else char
+    }.joinToString("")
+    return puzzle.copy(
+        fen = listOf(mirroredBoard) + fields.drop(1).joinToString(" ").let { listOf(it) }.filter { it.isNotEmpty() }.let { it },
+        solution = mirroredMove,
+        title = puzzle.title + " · mirrored",
+    )
+}
+
+private val allCrownPuzzles = crownPuzzles + crownPuzzles.map(::mirrorPuzzleFiles)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PuzzlePage(viewModel: GameViewModel, training: Boolean, onBack: () -> Unit) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
-    val dayIndex = if (training) kotlin.random.Random.nextInt(crownPuzzles.size) else java.time.LocalDate.now().dayOfYear % crownPuzzles.size
+    val dayIndex = if (training) kotlin.random.Random.nextInt(allCrownPuzzles.size) else (java.time.LocalDate.now().toEpochDay() % allCrownPuzzles.size).toInt()
     var puzzleIndex by rememberSaveable(training) { mutableStateOf(dayIndex) }
-    val puzzle = crownPuzzles[puzzleIndex % crownPuzzles.size]
+    val puzzle = allCrownPuzzles[puzzleIndex % allCrownPuzzles.size]
     var game by remember(puzzleIndex) { mutableStateOf(com.chessmaster.core.ChessGame.fromFen(puzzle.fen)) }
     var selected by remember(puzzleIndex) { mutableStateOf<Int?>(null) }
     var targets by remember(puzzleIndex) { mutableStateOf(emptyList<com.chessmaster.core.Move>()) }
@@ -415,7 +446,7 @@ private fun PuzzlePage(viewModel: GameViewModel, training: Boolean, onBack: () -
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 OutlinedButton(onClick = { showHint = true }, enabled = !solved, modifier = Modifier.weight(1f)) { Text("Hint") }
                 Button(onClick = {
-                    puzzleIndex = (puzzleIndex + 1) % crownPuzzles.size
+                    puzzleIndex = if (training) (0 until allCrownPuzzles.size).filter { it != puzzleIndex }.random() else (puzzleIndex + 1) % allCrownPuzzles.size
                 }, modifier = Modifier.weight(1f)) { Text(if (solved) "Next puzzle" else "Skip") }
             }
         }
