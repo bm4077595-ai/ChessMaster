@@ -76,3 +76,5 @@ original or properly licensed; no copyrighted videos, courses, text or likenesse
 - Pieces are drawn with Unicode chess glyphs, so their look depends on the device font.
 - The game is not saved across process death (rotation is fine). Persistent history belongs to a later phase.
 - No clocks, no PGN export, no computer opponent (all later phases).
+
+Build verification: mate puzzle regression tests and app compile fix.
