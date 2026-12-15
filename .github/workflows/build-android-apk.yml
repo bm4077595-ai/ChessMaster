@@ -35,6 +35,27 @@ jobs:
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
+      - name: Cache Stockfish 19 Android engine
+        uses: actions/cache@v4
+        with:
+          path: ChessMaster/app/src/main/jniLibs/arm64-v8a/libstockfish.so
+          key: stockfish-19-android-arm64-universal-v1
+
+      - name: Install Stockfish 19 Android engine
+        working-directory: .
+        run: |
+          ENGINE_PATH="ChessMaster/app/src/main/jniLibs/arm64-v8a/libstockfish.so"
+          if [ ! -s "$ENGINE_PATH" ]; then
+            mkdir -p /tmp/stockfish ChessMaster/app/src/main/jniLibs/arm64-v8a
+            curl -fL "https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-android-arm64-universal.tar.gz" -o /tmp/stockfish.tar.gz
+            tar -xzf /tmp/stockfish.tar.gz -C /tmp/stockfish
+            ENGINE_FILE="$(find /tmp/stockfish -type f -size +40M | head -n 1)"
+            test -n "$ENGINE_FILE"
+            cp "$ENGINE_FILE" "$ENGINE_PATH"
+          fi
+          chmod 755 "$ENGINE_PATH"
+          ls -lh "$ENGINE_PATH"
+
       - name: Set up Gradle 8.7
         uses: gradle/actions/setup-gradle@v4
         with:
