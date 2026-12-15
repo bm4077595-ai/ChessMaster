@@ -47,10 +47,11 @@ fun ChessMasterApp(viewModel: GameViewModel) {
         when (page) {
             "game" -> GameScreen(viewModel = viewModel, onBack = { page = "home" })
             "settings" -> SettingsPage(viewModel) { page = "home" }
-            "daily", "training", "stats" -> FeaturePage(page) { page = "home" }
+            "mode" -> GameModePage(onBack = { page = "home" }) { againstAi, difficulty -> viewModel.startNewGame(againstAi, difficulty); page = "game" }
+            "daily", "training", "stats" -> FeaturePage(page, viewModel) { page = "home" }
             else -> HomePage(
                 viewModel = viewModel,
-                onPlay = { page = "game" },
+                onPlay = { page = "mode" },
                 onSettings = { page = "settings" },
                 onDaily = { page = "daily" },
                 onTraining = { page = "training" },
@@ -301,12 +302,47 @@ private fun SettingSwitch(title: String, description: String, checked: Boolean, 
 }
 
 @Composable
-private fun FeaturePage(page: String, onBack: () -> Unit) {
+private fun GameModePage(onBack: () -> Unit, onStart: (Boolean, Int) -> Unit) {
+    var difficulty by rememberSaveable { mutableStateOf(2) }
+    Scaffold(containerColor = Night) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(22.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("♛", color = Sun, fontSize = 62.sp)
+            Text("Choose your match", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Pick how you want to play.", color = Soft, fontSize = 12.sp)
+            Spacer(Modifier.height(24.dp))
+            Card(modifier = Modifier.fillMaxWidth().clickable { onStart(false, difficulty) }, colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(18.dp)) {
+                    Text("♟  LOCAL TWO PLAYERS", color = Cyan, fontWeight = FontWeight.Bold)
+                    Text("Play together on the same device.", color = Soft, fontSize = 12.sp)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("⚔  PLAY AGAINST CROWNFALL", color = Coral, fontWeight = FontWeight.Bold)
+                    Text("Offline computer opponent. Choose its strength:", color = Soft, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        listOf(1 to "Easy", 2 to "Medium", 3 to "Hard").forEach { (level, label) ->
+                            FilterChip(selected = difficulty == level, onClick = { difficulty = level }, label = { Text(label) })
+                        }
+                    }
+                    Button(onClick = { onStart(true, difficulty) }, modifier = Modifier.fillMaxWidth()) { Text("Start vs computer") }
+                }
+            }
+            Spacer(Modifier.height(18.dp))
+            TextButton(onClick = onBack) { Text("Back", color = Cyan) }
+        }
+    }
+}
+
+@Composable
+private fun FeaturePage(page: String, viewModel: GameViewModel, onBack: () -> Unit) {
     val title = when (page) { "daily" -> "Daily puzzle"; "training" -> "Training"; else -> "Statistics" }
+    val stats = viewModel.state.collectAsStateWithLifecycle().value.stats
     val description = when (page) {
-        "daily" -> "Daily puzzles are not implemented yet. This section is reserved for the puzzle system."
-        "training" -> "Training lessons and tactical drills are not implemented yet."
-        else -> "Saved game history and long-term statistics are not implemented yet."
+        "daily" -> "Daily puzzles are still being built. Puzzle positions and answer checking are not included in this release."
+        "training" -> "Training lessons and tactical drills are still being built."
+        else -> "Your completed match record on this device."
     }
     Scaffold(containerColor = Night) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -314,6 +350,19 @@ private fun FeaturePage(page: String, onBack: () -> Unit) {
             Text(title, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))
             Text(description, color = Soft, textAlign = TextAlign.Center)
+            if (page == "stats") {
+                Spacer(Modifier.height(20.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MiniStat("PLAYED", stats.played.toString(), Cyan, Modifier.weight(1f))
+                    MiniStat("WINS", stats.wins.toString(), Sun, Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MiniStat("DRAWS", stats.draws.toString(), Violet, Modifier.weight(1f))
+                    MiniStat("LOSSES", stats.losses.toString(), Coral, Modifier.weight(1f))
+                }
+                Text("Wins, draws and losses count games against the offline opponent.", color = Soft, fontSize = 10.sp, textAlign = TextAlign.Center)
+            }
             Spacer(Modifier.height(24.dp))
             OutlinedButton(onClick = onBack) { Text("Back to home") }
         }
