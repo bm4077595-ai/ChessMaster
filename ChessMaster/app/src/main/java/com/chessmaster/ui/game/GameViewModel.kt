@@ -166,8 +166,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _state.update { s ->
             if (!s.game.canUndo) return@update s
             var previous = s.game.undo()
-            if (s.playAgainstAi && s.game.position.turn == Color.WHITE &&
-                s.game.moves.size >= 2 && !s.game.isOver
+            if (s.playAgainstAi && previous.position.turn == Color.BLACK &&
+                previous.moves.isNotEmpty()
             ) previous = previous.undo()
             s.copy(
                 game = previous,
