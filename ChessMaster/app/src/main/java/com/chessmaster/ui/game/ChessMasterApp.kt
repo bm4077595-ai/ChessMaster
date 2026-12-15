@@ -48,7 +48,9 @@ fun ChessMasterApp(viewModel: GameViewModel) {
             "game" -> GameScreen(viewModel = viewModel, onBack = { page = "home" })
             "settings" -> SettingsPage(viewModel) { page = "home" }
             "mode" -> GameModePage(onBack = { page = "home" }) { againstAi, difficulty -> viewModel.startNewGame(againstAi, difficulty); page = "game" }
-            "daily", "training", "stats" -> FeaturePage(page, viewModel) { page = "home" }
+            "daily" -> PuzzlePage(viewModel, training = false) { page = "home" }
+            "training" -> PuzzlePage(viewModel, training = true) { page = "home" }
+            "stats" -> FeaturePage(page, viewModel) { page = "home" }
             else -> HomePage(
                 viewModel = viewModel,
                 onPlay = { page = "mode" },
@@ -298,6 +300,98 @@ private fun SettingSwitch(title: String, description: String, checked: Boolean, 
             Text(description, color = Soft, fontSize = 11.sp)
         }
         Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+private data class CrownPuzzle(val fen: String, val solution: String, val title: String, val hint: String)
+
+private val crownPuzzles = listOf(
+    CrownPuzzle("7k/8/5KQ1/8/8/8/8/8 w - - 0 1", "g6g7", "Queen's final touch", "Use the queen with the king protecting its landing square."),
+    CrownPuzzle("k7/8/1QK5/8/8/8/8/8 w - - 0 1", "b6b7", "Mirror mate", "The enemy king is trapped in the corner. Cover its last escape squares."),
+    CrownPuzzle("8/8/8/8/8/5KQ1/8/7k w - - 0 1", "g3g2", "A quiet corner", "Your king supports the queen's checking square."),
+)
+
+@Composable
+private fun PuzzlePage(viewModel: GameViewModel, training: Boolean, onBack: () -> Unit) {
+    val ui by viewModel.state.collectAsStateWithLifecycle()
+    val dayIndex = if (training) 1 else java.time.LocalDate.now().dayOfYear % crownPuzzles.size
+    var puzzleIndex by rememberSaveable(training) { mutableStateOf(dayIndex) }
+    val puzzle = crownPuzzles[puzzleIndex % crownPuzzles.size]
+    var game by remember(puzzleIndex) { mutableStateOf(com.chessmaster.core.ChessGame.fromFen(puzzle.fen)) }
+    var selected by remember(puzzleIndex) { mutableStateOf<Int?>(null) }
+    var targets by remember(puzzleIndex) { mutableStateOf(emptyList<com.chessmaster.core.Move>()) }
+    var solved by remember(puzzleIndex) { mutableStateOf(false) }
+    var showHint by remember(puzzleIndex) { mutableStateOf(false) }
+    var feedback by remember(puzzleIndex) { mutableStateOf("Find the checkmate in one move.") }
+
+    Scaffold(containerColor = Night, topBar = {
+        TopAppBar(
+            title = { Text(if (training) "Tactics training" else "Daily challenge", color = Color.White, fontWeight = FontWeight.Bold) },
+            navigationIcon = { TextButton(onClick = onBack) { Text("‹ Back", color = Cyan) } }
+        )
+    }) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(13.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (training) "PRACTICE" else "TODAY'S PUZZLE", color = Sun, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Spacer(Modifier.weight(1f))
+                Text("MATE IN 1", color = Coral, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            Text(puzzle.title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            Text("White to move · Find checkmate.", color = Soft, fontSize = 12.sp)
+            ChessBoard(
+                position = game.position,
+                flipped = false,
+                selected = selected,
+                targets = targets.map { it.to }.toSet(),
+                lastMoveSquares = game.lastMove?.let { setOf(it.from, it.to) } ?: emptySet(),
+                checkSquare = if (game.isCheck) game.position.kingSquare(game.position.turn) else null,
+                palette = ui.settings.palette,
+                enabled = !solved,
+                onSquareClick = { square ->
+                    if (!solved) {
+                        val chosen = targets.firstOrNull { it.to == square }
+                        if (selected != null && chosen != null) {
+                            if (chosen.uci == puzzle.solution) {
+                                game = game.play(chosen)
+                                solved = true
+                                feedback = "Correct! Checkmate. Puzzle solved."
+                            } else {
+                                selected = null
+                                targets = emptyList()
+                                feedback = "Not this move. Look for the king's escape squares."
+                            }
+                        } else {
+                            val piece = game.position.board[square]
+                            if (piece != null && piece.color == game.position.turn) {
+                                selected = square
+                                targets = game.legalMoves().filter { it.from == square }
+                                feedback = "Choose the checking destination."
+                            } else {
+                                selected = null
+                                targets = emptyList()
+                            }
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Card(colors = CardDefaults.cardColors(containerColor = if (solved) Color(0xFF174B43) else Panel), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(if (solved) "✦ SOLVED" else "YOUR TASK", color = if (solved) Cyan else Sun, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                    Text(feedback, color = Color.White, fontSize = 13.sp)
+                    if (showHint && !solved) Text(puzzle.hint, color = Soft, fontSize = 12.sp)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                OutlinedButton(onClick = { showHint = true }, enabled = !solved, modifier = Modifier.weight(1f)) { Text("Hint") }
+                Button(onClick = {
+                    puzzleIndex = (puzzleIndex + 1) % crownPuzzles.size
+                }, modifier = Modifier.weight(1f)) { Text(if (solved) "Next puzzle" else "Skip") }
+            }
+        }
     }
 }
 
