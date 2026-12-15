@@ -26,6 +26,8 @@ data class GameUiState(
     val pendingPromotion: List<Move> = emptyList(),
     val dialog: GameDialog? = null,
     val settings: Settings = Settings(),
+    /** Square-indexed labels populated only after real engine analysis. */
+    val moveQualities: Map<Int, MoveQuality> = emptyMap(),
 )
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
@@ -166,6 +168,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         moveTone.release()
         super.onCleared()
     }
+
+    fun setMoveQuality(square: Int, quality: MoveQuality?) {
+        _state.update { current ->
+            val updated = current.moveQualities.toMutableMap()
+            if (quality == null) updated.remove(square) else updated[square] = quality
+            current.copy(moveQualities = updated)
+        }
+    }
+
+    fun clearMoveQualities() { _state.update { it.copy(moveQualities = emptyMap()) } }
 
     fun updateSettings(transform: (Settings) -> Settings) {
         _state.update { s ->
