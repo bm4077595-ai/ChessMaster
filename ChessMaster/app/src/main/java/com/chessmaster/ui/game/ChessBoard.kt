@@ -44,8 +44,8 @@ import com.chessmaster.core.Square
 import com.chessmaster.ui.theme.BoardPalette
 import kotlin.math.floor
 
-private val LastMoveTint = UiColor(0xFFF6E04A).copy(alpha = 0.50f)
-private val SelectedTint = UiColor(0xFF4FC3F7).copy(alpha = 0.55f)
+private val LastMoveTint = UiColor(0xFF39D98A).copy(alpha = 0.34f)
+private val SelectedTint = UiColor(0xFFB8E6C5).copy(alpha = 0.42f)
 private val CheckTint = UiColor(0xFFE53935).copy(alpha = 0.70f)
 private val MarkerColor = UiColor.Black.copy(alpha = 0.28f)
 
@@ -202,18 +202,29 @@ private fun BoardSquare(
 
         if (piece != null) {
             val white = piece.color == Color.WHITE
-            Text(
-                text = filledGlyph(piece.type),
-                style = TextStyle(
-                    color = if (white) UiColor(0xFFD8F5E1) else UiColor(0xFF092A19),
-                    fontSize = glyphSize,
-                    shadow = Shadow(
-                        color = if (white) UiColor(0xCC001A0B) else UiColor(0xFF76B58B),
-                        offset = Offset(0f, 3f),
-                        blurRadius = 6f,
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = filledGlyph(piece.type),
+                    modifier = Modifier.padding(top = 3.dp),
+                    style = TextStyle(
+                        color = UiColor(0xFF001A0B),
+                        fontSize = glyphSize,
+                        shadow = Shadow(color = UiColor(0xFF001A0B), offset = Offset(0f, 4f), blurRadius = 5f),
                     ),
-                ),
-            )
+                )
+                Text(
+                    text = filledGlyph(piece.type),
+                    style = TextStyle(
+                        color = if (white) UiColor(0xFFD8F5E1) else UiColor(0xFF2D7949),
+                        fontSize = glyphSize,
+                        shadow = Shadow(
+                            color = if (white) UiColor(0xCC001A0B) else UiColor(0xFF07150D),
+                            offset = Offset(0f, 2f),
+                            blurRadius = 5f,
+                        ),
+                    ),
+                )
+            }
         }
 
         if (quality != null) {
