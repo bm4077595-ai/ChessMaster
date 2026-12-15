@@ -206,7 +206,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 val bestScore = scoreToCentipawns(best.evaluation)
                 val playedScore = -scoreToCentipawns(after.evaluation)
                 val loss = (bestScore - playedScore).coerceAtLeast(0)
+                val movingPiece = snapshot.game.positions[index].board[played.from]
+                val capturedPiece = snapshot.game.positions[index].board[played.to]
+                val afterPosition = snapshot.game.positions[index + 1]
+                val attackedAfterMove = Rules.isSquareAttacked(afterPosition, played.to, afterPosition.turn)
+                val defendedAfterMove = Rules.isSquareAttacked(afterPosition, played.to, afterPosition.turn.opposite)
+                val brilliantSacrifice = best.bestMoveUci != played.uci &&
+                    capturedPiece == null && attackedAfterMove && !defendedAfterMove &&
+                    (movingPiece?.type?.value ?: 0) >= 3 && loss <= 20 && bestScore >= 150
                 val quality = when {
+                    brilliantSacrifice -> MoveQuality.BRILLIANT
                     best.bestMoveUci == played.uci -> MoveQuality.BEST
                     loss <= 10 -> MoveQuality.GREAT
                     loss <= 25 -> MoveQuality.EXCELLENT
