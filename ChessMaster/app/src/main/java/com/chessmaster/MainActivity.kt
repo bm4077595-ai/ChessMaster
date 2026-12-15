@@ -5,9 +5,9 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.chessmaster.ui.game.GameScreen
+import androidx.compose.runtime.getValue
+import com.chessmaster.ui.game.ChessMasterApp
 import com.chessmaster.ui.game.GameViewModel
 import com.chessmaster.ui.theme.ChessMasterTheme
 
@@ -20,7 +20,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
             ChessMasterTheme(themeMode = state.settings.themeMode) {
-                GameScreen(viewModel)
+                ChessMasterApp(viewModel)
             }
         }
     }

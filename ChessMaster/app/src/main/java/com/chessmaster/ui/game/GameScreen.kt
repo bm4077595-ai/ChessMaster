@@ -65,7 +65,7 @@ import com.chessmaster.ui.theme.ThemeMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GameScreen(viewModel: GameViewModel = viewModel()) {
+fun GameScreen(viewModel: GameViewModel = viewModel(), onBack: () -> Unit = {}) {
     val ui by viewModel.state.collectAsStateWithLifecycle()
     var showSettings by rememberSaveable { mutableStateOf(false) }
     val game = ui.game
@@ -74,7 +74,8 @@ fun GameScreen(viewModel: GameViewModel = viewModel()) {
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("ChessMaster", fontWeight = FontWeight.Bold) },
+                title = { Text("Crownfall", fontWeight = FontWeight.Bold) },
+                navigationIcon = { TextButton(onClick = onBack) { Text("‹ Home") } },
                 actions = { TextButton(onClick = { showSettings = true }) { Text("Settings") } },
             )
         },
@@ -90,6 +91,7 @@ fun GameScreen(viewModel: GameViewModel = viewModel()) {
                     targets = ui.selectedMoves.map { it.to }.toSet(),
                     lastMoveSquares = game.lastMove?.let { setOf(it.from, it.to) } ?: emptySet(),
                     checkSquare = if (game.isCheck) game.position.kingSquare(turn) else null,
+                    qualityBadges = ui.moveQualities,
                     palette = ui.settings.palette,
                     enabled = !game.isOver,
                     onSquareClick = viewModel::onSquareTapped,

@@ -4,17 +4,10 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Stylised pawn, kept inside the 66dp adaptive-icon safe zone. -->
-    <path
-        android:fillColor="#D4AF37"
-        android:pathData="M54,30 m-9,0 a9,9 0 1,0 18,0 a9,9 0 1,0 -18,0" />
-    <path
-        android:fillColor="#D4AF37"
-        android:pathData="M47,42 H61 L59,50 C63,56 64,62 65,68 H43 C44,62 45,56 49,50 Z" />
-    <path
-        android:fillColor="#D4AF37"
-        android:pathData="M40,68 H68 V74 H40 Z" />
-    <path
-        android:fillColor="#D4AF37"
-        android:pathData="M37,74 H71 V80 H37 Z" />
+    <path android:fillColor="#39D6C5" android:pathData="M18,39 L34,51 L43,25 L54,47 L67,22 L76,51 L91,37 L83,76 L27,76 Z" />
+    <path android:fillColor="#FF786B" android:pathData="M18,32 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <path android:fillColor="#FFC857" android:pathData="M43,20 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <path android:fillColor="#FF786B" android:pathData="M67,17 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <path android:fillColor="#FFC857" android:pathData="M91,30 m-7,0 a7,7 0 1,0 14,0 a7,7 0 1,0 -14,0" />
+    <path android:fillColor="#FFF0C4" android:pathData="M27,79 H83 V87 H27 Z" />
 </vector>

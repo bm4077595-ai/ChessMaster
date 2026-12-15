@@ -1,6 +1,8 @@
 package com.chessmaster.ui.game
 
 import android.app.Application
+import android.media.AudioManager
+import android.media.ToneGenerator
 import androidx.lifecycle.AndroidViewModel
 import com.chessmaster.core.ChessGame
 import com.chessmaster.core.ClaimableDraw
@@ -24,10 +26,13 @@ data class GameUiState(
     val pendingPromotion: List<Move> = emptyList(),
     val dialog: GameDialog? = null,
     val settings: Settings = Settings(),
+    /** Square-indexed labels populated only after real engine analysis. */
+    val moveQualities: Map<Int, MoveQuality> = emptyMap(),
 )
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val store = SettingsStore(application)
+    private val moveTone = ToneGenerator(AudioManager.STREAM_MUSIC, 35)
     private val _state = MutableStateFlow(GameUiState(settings = store.load()))
     val state: StateFlow<GameUiState> = _state.asStateFlow()
 
@@ -65,6 +70,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private fun commit(move: Move) {
+        if (_state.value.settings.soundEnabled) moveTone.startTone(ToneGenerator.TONE_PROP_BEEP, 75)
         _state.update { s ->
             val next = s.game.play(move)
             s.copy(
@@ -72,6 +78,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 selected = null,
                 selectedMoves = emptyList(),
                 pendingPromotion = emptyList(),
+                moveQualities = emptyMap(),
                 flipped = if (s.settings.autoFlip) next.position.turn == Color.BLACK else s.flipped,
             )
         }
@@ -127,6 +134,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 selectedMoves = emptyList(),
                 pendingPromotion = emptyList(),
                 dialog = null,
+                moveQualities = emptyMap(),
                 flipped = false,
             )
         }
@@ -157,6 +165,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             s.copy(game = s.game.claimDraw(claim), selected = null, selectedMoves = emptyList(), dialog = null)
         }
     }
+
+    override fun onCleared() {
+        moveTone.release()
+        super.onCleared()
+    }
+
+    fun setMoveQuality(square: Int, quality: MoveQuality?) {
+        _state.update { current ->
+            val updated = current.moveQualities.toMutableMap()
+            if (quality == null) updated.remove(square) else updated[square] = quality
+            current.copy(moveQualities = updated)
+        }
+    }
+
+    fun clearMoveQualities() { _state.update { it.copy(moveQualities = emptyMap()) } }
 
     fun updateSettings(transform: (Settings) -> Settings) {
         _state.update { s ->

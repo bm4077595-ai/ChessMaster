@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,7 @@ fun ChessBoard(
     targets: Set<Int>,
     lastMoveSquares: Set<Int>,
     checkSquare: Int?,
+    qualityBadges: Map<Int, MoveQuality> = emptyMap(),
     palette: BoardPalette,
     enabled: Boolean,
     onSquareClick: (Int) -> Unit,
@@ -87,6 +89,7 @@ fun ChessBoard(
                             isSelected = sq == selected,
                             isLastMove = sq in lastMoveSquares,
                             isCheck = sq == checkSquare,
+                            quality = qualityBadges[sq],
                             isTarget = sq in targets,
                             fileLabel = if (row == 7) ('a' + file).toString() else null,
                             rankLabel = if (col == 0) (rank + 1).toString() else null,
@@ -119,6 +122,7 @@ private fun BoardSquare(
     isSelected: Boolean,
     isLastMove: Boolean,
     isCheck: Boolean,
+    quality: MoveQuality?,
     isTarget: Boolean,
     fileLabel: String?,
     rankLabel: String?,
@@ -171,6 +175,23 @@ private fun BoardSquare(
                     ),
                 ),
             )
+        }
+
+        if (quality != null) {
+            Surface(
+                modifier = Modifier.align(Alignment.TopEnd).padding(1.dp),
+                color = quality.tint,
+                shape = RoundedCornerShape(4.dp),
+            ) {
+                Text(
+                    text = quality.shortLabel,
+                    color = UiColor.White,
+                    fontSize = 5.sp,
+                    lineHeight = 6.sp,
+                    fontWeight = FontWeight.Black,
+                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 1.dp),
+                )
+            }
         }
 
         if (isTarget) {
