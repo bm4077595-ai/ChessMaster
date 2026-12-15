@@ -46,6 +46,7 @@ data class GameUiState(
     val isAiThinking: Boolean = false,
     val gameId: String = "",
     val stats: GameStats = GameStats(),
+    val history: List<ArchivedGame> = emptyList(),
 )
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
@@ -63,6 +64,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             aiDifficulty = restored.difficulty,
             gameId = restored.gameId,
             stats = restored.stats,
+            history = gameStore.history(),
             flipped = settingsStore.load().autoFlip && restored.game.position.turn == Color.BLACK,
         )
     )
@@ -247,7 +249,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private fun persist() {
         val s = _state.value
         val stats = gameStore.save(s.game, s.playAgainstAi, s.aiDifficulty, s.gameId)
-        _state.update { it.copy(stats = stats) }
+        _state.update { it.copy(stats = stats, history = gameStore.history()) }
     }
 
     private fun clearSelection() {
