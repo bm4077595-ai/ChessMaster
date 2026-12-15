@@ -111,8 +111,7 @@ private fun HomePage(
             ) {
                 Box(Modifier.background(Brush.linearGradient(listOf(Color(0xFF263B50), Color(0xFF172331), Color(0xFF59451F)))).padding(22.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("YOUR NEXT MOVE
-STARTS HERE.", color = Color.White, fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
+                        Text("YOUR NEXT MOVE\\nSTARTS HERE.", color = Color.White, fontSize = 27.sp, lineHeight = 32.sp, fontWeight = FontWeight.ExtraBold)
                         Text("Sharpen your mind, one move at a time.", color = Color(0xFFD5DCE5), fontSize = 13.sp)
                         Text("♜   ♞   ♝   ♛   ♚", color = Gold, fontSize = 27.sp, letterSpacing = 4.sp)
                         Button(
