@@ -36,7 +36,7 @@ data class GameUiState(
     val dialog: GameDialog? = null,
     val settings: Settings = Settings(),
     val moveQualities: Map<Int, MoveQuality> = emptyMap(),
-    val moveQualitiesByPly: List<MoveQuality> = emptyList(),
+    val moveQualitiesByPly: List<MoveQuality?> = emptyList(),
     val isAnalyzing: Boolean = false,
     val analysisProgress: Int = 0,
     val analysisError: String? = null,
@@ -217,12 +217,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 }
                 _state.update { current ->
                     if (current.gameId != snapshot.gameId ||
-                        current.game.moves.joinToString("|") { it.move.uci } != signature
+                        current.game.moves.take(snapshot.game.moves.size).joinToString("|") { it.move.uci } != signature
                     ) current else {
                         val labels = current.moveQualitiesByPly.toMutableList()
-                        while (labels.size < current.game.moves.size) labels.add(MoveQuality.GOOD)
+                        while (labels.size < current.game.moves.size) labels.add(null)
                         labels[index] = quality
-                        current.copy(moveQualitiesByPly = labels, moveQualities = mapOf(played.to to quality))
+                        current.copy(
+                            moveQualitiesByPly = labels,
+                            moveQualities = if (index == current.game.moves.lastIndex) mapOf(played.to to quality) else current.moveQualities
+                        )
                     }
                 }
             } catch (_: Throwable) {
