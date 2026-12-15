@@ -337,36 +337,20 @@ private val crownPuzzles = listOf(
     CrownPuzzle("k6q/8/8/8/8/8/8/K6R w - - 0 1", "h1h8", "Queen on the edge", "Your king is checked along the diagonal. Remove the queen.", "WIN THE QUEEN"),
 )
 
-private fun mirrorPuzzleFiles(puzzle: CrownPuzzle): CrownPuzzle {
+private fun mirrorPuzzleRanks(puzzle: CrownPuzzle): CrownPuzzle {
     val fields = puzzle.fen.split(" ")
-    val mirroredBoard = fields[0].split("/").joinToString("/") { rank ->
-        val cells = buildList<Char> {
-            rank.forEach { char ->
-                if (char.isDigit()) repeat(char.digitToInt()) { add('.') } else add(char)
-            }
-        }.reversed()
-        buildString {
-            var empty = 0
-            cells.forEach { cell ->
-                if (cell == '.') empty++ else {
-                    if (empty > 0) { append(empty); empty = 0 }
-                    append(cell)
-                }
-            }
-            if (empty > 0) append(empty)
-        }
-    }
+    val mirroredBoard = fields[0].split("/").reversed().joinToString("/")
     val mirroredMove = puzzle.solution.mapIndexed { index, char ->
-        if (index == 0 || index == 2) ('h'.code - (char.code - 'a'.code)).toChar() else char
+        if (index == 1 || index == 3) (9 - char.digitToInt()).toString() else char.toString()
     }.joinToString("")
     return puzzle.copy(
         fen = (listOf(mirroredBoard) + fields.drop(1)).joinToString(" "),
         solution = mirroredMove,
-        title = puzzle.title + " · mirrored",
+        title = puzzle.title + " · reverse",
     )
 }
 
-private val allCrownPuzzles = crownPuzzles + crownPuzzles.map(::mirrorPuzzleFiles)
+private val allCrownPuzzles = crownPuzzles + crownPuzzles.map(::mirrorPuzzleRanks)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
