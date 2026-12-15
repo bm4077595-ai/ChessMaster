@@ -260,11 +260,17 @@ private fun StatusPanel(game: ChessGame, onNewGame: () -> Unit, aiThinking: Bool
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                val checkmate = result.reason == ResultReason.CHECKMATE
+                val titleScale by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (checkmate) 1.06f else 1f,
+                    label = "checkmate-title-pulse"
+                )
                 Text(
-                    resultTitle(result),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    if (checkmate) "♜  CHECKMATE  ♜" else resultTitle(result),
+                    modifier = Modifier.scale(titleScale),
+                    fontWeight = FontWeight.Black,
+                    fontSize = if (checkmate) 20.sp else 18.sp,
+                    color = if (checkmate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 Text(
                     resultDetail(result),
