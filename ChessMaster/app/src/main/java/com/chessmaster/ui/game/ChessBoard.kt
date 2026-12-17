@@ -47,7 +47,8 @@ import kotlin.math.floor
 private val LastMoveTint = UiColor(0xFF39D98A).copy(alpha = 0.34f)
 private val SelectedTint = UiColor(0xFFB8E6C5).copy(alpha = 0.42f)
 private val CheckTint = UiColor(0xFFE53935).copy(alpha = 0.70f)
-private val MarkerColor = UiColor.Black.copy(alpha = 0.28f)
+private val LightSquareMarker = UiColor(0xFF0B1D12).copy(alpha = 0.72f)
+private val DarkSquareMarker = UiColor(0xFFF1FFE8).copy(alpha = 0.88f)
 
 /**
  * Renders the 8x8 board. Rank/file orientation follows [flipped]; all interaction is reported
@@ -99,6 +100,7 @@ fun ChessBoard(
                             isCheck = sq == checkSquare,
                             quality = qualityBadges[sq],
                             isTarget = sq in targets,
+                            markerColor = if (light) LightSquareMarker else DarkSquareMarker,
                             fileLabel = if (row == 7) ('a' + file).toString() else null,
                             rankLabel = if (col == 0) (rank + 1).toString() else null,
                             description = describe(sq, piece),
@@ -142,6 +144,7 @@ private fun BoardSquare(
     isCheck: Boolean,
     quality: MoveQuality?,
     isTarget: Boolean,
+    markerColor: UiColor,
     fileLabel: String?,
     rankLabel: String?,
     description: String,
@@ -246,9 +249,9 @@ private fun BoardSquare(
 
         if (isTarget) {
             if (piece == null) {
-                Box(Modifier.size(size * 0.3f).clip(CircleShape).background(MarkerColor))
+                Box(Modifier.size(size * 0.3f).clip(CircleShape).background(markerColor))
             } else {
-                Box(Modifier.size(size * 0.92f).border(size * 0.08f, MarkerColor, CircleShape))
+                Box(Modifier.size(size * 0.92f).border(size * 0.08f, markerColor, CircleShape))
             }
         }
     }
